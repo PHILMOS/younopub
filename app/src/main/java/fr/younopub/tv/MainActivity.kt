@@ -5,33 +5,48 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
+import android.widget.ArrayAdapter
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.GridView
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import org.schabi.newpipe.extractor.Page
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 
 class MainActivity : Activity() {
     private lateinit var search: EditText
-    private lateinit var quality: TextView
     private lateinit var title: TextView
     private lateinit var grid: GridView
     private lateinit var message: TextView
     private lateinit var progress: ProgressBar
     private lateinit var version: TextView
+    private lateinit var playlists: View
 
     private val adapter = CardAdapter()
 
-    private class Screen(val title: String, val empty: String, val feed: Feed, val isHistory: Boolean = false)
+    private class Screen(
+        val title: String,
+        val empty: String,
+        val feed: Feed,
+        /** Pour une liste gardée sur l'appareil : son contenu actuel. */
+        val local: (() -> List<Item>)? = null,
+        /** Les vidéos se lisent à la suite. */
+        val isQueue: Boolean = false,
+        /** La chaîne dont ce sont les vidéos. */
+        val channel: Item? = null,
+    )
 
     /** Écrans précédents, pour le bouton Retour. */
     private val back = ArrayList<Screen>()
@@ -46,20 +61,20 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         search = findViewById(R.id.search)
-        quality = findViewById(R.id.quality)
         title = findViewById(R.id.title)
         grid = findViewById(R.id.grid)
         message = findViewById(R.id.message)
         progress = findViewById(R.id.progress)
 
         setUpSearch()
-        setUpQuality()
-        setUpSponsors()
+        setUpSuggestions()
+        setUpVoice()
+        setUpSettings()
         setUpTabs()
         setUpGrid()
 
         if (Store.follows.isEmpty()) open(kiosk(R.string.tab_music, "trending_music"))
-        else open(follows())
+        else open(news())
     }
 
     override fun onStart() {
@@ -77,8 +92,17 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         // Au retour du lecteur : barres de progression et historique à jour.
-        screen?.takeIf { it.isHistory && !loading }?.let { adapter.replace(Store.history) }
+        refreshLocal()
         adapter.notifyDataSetChanged()
+    }
+
+    /** Remet à jour l'historique ou « À regarder » après un changement. */
+    private fun refreshLocal() {
+        val current = screen ?: return
+        val items = current.local?.invoke() ?: return
+        if (loading) return
+        adapter.replace(items)
+        if (items.isEmpty()) showMessage(current.empty) else message.visibility = View.GONE
     }
 
     @Deprecated("Deprecated in Java")
@@ -100,50 +124,145 @@ class MainActivity : Activity() {
             if (!submitted || query.isEmpty()) return@setOnEditorActionListener false
             val ime = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             ime.hideSoftInputFromWindow(search.windowToken, 0)
-            open(Screen("« $query »", getString(R.string.empty_results), SearchFeed(query)))
+            searchFor(query)
             true
         }
     }
 
-    private fun setUpQuality() {
-        fun refresh() {
-            quality.text = getString(R.string.quality, Store.maxHeight)
+    /** Dernières recherches, puis suggestions de YouTube pendant la frappe. Visibles tant que la recherche a le focus. */
+    private fun setUpSuggestions() {
+        val scroll = findViewById<View>(R.id.suggestions_scroll)
+        val row = findViewById<LinearLayout>(R.id.suggestions)
+        var request = 0
+
+        fun fill(texts: List<String>, clearable: Boolean) {
+            row.removeAllViews()
+            texts.forEach { text -> addButton(row) { searchFor(text) }.text = text }
+            if (clearable && texts.isNotEmpty()) {
+                addButton(row) {
+                    Store.clearSearches()
+                    search.requestFocus()
+                    fill(emptyList(), clearable = false)
+                }.apply {
+                    setText(R.string.search_clear)
+                    setTextColor(getColor(R.color.text_dim))
+                }
+            }
+            scroll.visibility = if (row.childCount > 0) View.VISIBLE else View.GONE
         }
-        refresh()
-        quality.setOnClickListener {
-            val all = Store.QUALITIES
-            Store.maxHeight = all[(all.indexOf(Store.maxHeight) + 1) % all.size]
-            refresh()
+
+        fun refresh() {
+            val current = ++request
+            val query = search.text.toString().trim()
+            if (query.isEmpty()) return fill(Store.searches, clearable = true)
+            // Une courte pause évite une requête par lettre.
+            search.postDelayed({
+                if (current != request) return@postDelayed
+                Tasks.run({ ServiceList.YouTube.suggestionExtractor.suggestionList(query) }) { result ->
+                    if (current == request && !isDestroyed) {
+                        fill(result.getOrDefault(emptyList()).take(MAX_SUGGESTIONS), clearable = false)
+                    }
+                }
+            }, 300)
+        }
+
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (search.hasFocus()) refresh()
+            }
+        })
+        search.viewTreeObserver.addOnGlobalFocusChangeListener { old, new ->
+            if (new === search) {
+                if (old?.parent !== row) refresh()
+            } else if (new != null && new.parent !== row) {
+                request++
+                scroll.visibility = View.GONE
+            }
         }
     }
 
-    private fun setUpSponsors() {
-        val sponsors = findViewById<TextView>(R.id.sponsors)
-        fun refresh() {
-            sponsors.setText(if (Store.skipSponsors) R.string.sponsors_skipped else R.string.sponsors_played)
+    private fun setUpVoice() {
+        val voice = findViewById<View>(R.id.voice)
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.search_hint))
+        if (intent.resolveActivity(packageManager) == null) voice.visibility = View.GONE
+        voice.setOnClickListener {
+            @Suppress("DEPRECATION")
+            runCatching { startActivityForResult(intent, VOICE) }.onFailure { voice.visibility = View.GONE }
         }
-        refresh()
-        sponsors.setOnClickListener {
-            Store.skipSponsors = !Store.skipSponsors
-            refresh()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != VOICE || resultCode != RESULT_OK) return
+        data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { searchFor(it) }
+    }
+
+    private fun searchFor(text: String) {
+        val query = text.trim()
+        if (query.isEmpty()) return
+        Store.addSearch(query)
+        search.setText(query)
+        search.setSelection(query.length)
+        // Le focus quitte la recherche, ce qui masque les suggestions pendant le chargement.
+        findViewById<LinearLayout>(R.id.tabs).getChildAt(0).requestFocus()
+        open(Screen("« $query »", getString(R.string.empty_results), SearchFeed(query)))
+    }
+
+    private fun setUpSettings() {
+        findViewById<View>(R.id.settings).setOnClickListener { showSettings() }
+        version = findViewById(R.id.version)
+        version.setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
+    }
+
+    /** Chaque appui sur OK passe à la valeur suivante, sans fermer la liste. */
+    private fun showSettings() {
+        fun line(label: Int, value: String) = "${getString(label)} : $value"
+        fun lines() = listOf(line(R.string.setting_quality, "${Store.maxHeight}p")) +
+            Skip.entries.map {
+                line(it.setting, getString(if (Store.skips(it)) R.string.skip_on else R.string.skip_off))
+            } +
+            line(R.string.setting_autoplay, getString(if (Store.autoplay) R.string.on else R.string.off))
+
+        val lines = ArrayAdapter(this, android.R.layout.simple_list_item_1, lines().toMutableList())
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.settings)
+            .setAdapter(lines, null)
+            .show()
+        dialog.listView.setOnItemClickListener { _, _, position, _ ->
+            val skip = Skip.entries.getOrNull(position - 1)
+            when {
+                position == 0 -> {
+                    val all = Store.QUALITIES
+                    Store.maxHeight = all[(all.indexOf(Store.maxHeight) + 1) % all.size]
+                }
+                skip != null -> Store.setSkips(skip, !Store.skips(skip))
+                else -> Store.autoplay = !Store.autoplay
+            }
+            lines.setNotifyOnChange(false)
+            lines.clear()
+            lines.addAll(lines())
+            lines.notifyDataSetChanged()
         }
     }
 
     private fun setUpTabs() {
+        addTab(R.string.tab_news) { news() }
         addTab(R.string.tab_follows) { follows() }
+        addTab(R.string.tab_later) { local(R.string.tab_later, R.string.empty_later, isQueue = true) { Store.later } }
         addTab(R.string.tab_history) {
-            Screen(
-                getString(R.string.tab_history),
-                getString(R.string.empty_history),
-                LocalFeed { Store.history },
-                isHistory = true,
-            )
+            local(R.string.tab_history, R.string.empty_history) { Store.history }
         }
         addTab(R.string.tab_music) { kiosk(R.string.tab_music, "trending_music") }
         addTab(R.string.tab_gaming) { kiosk(R.string.tab_gaming, "trending_gaming") }
         addTab(R.string.tab_movies) { kiosk(R.string.tab_movies, "trending_movies_and_shows") }
         addTab(R.string.tab_live) { kiosk(R.string.tab_live, "live") }
-        version = addButton { startActivity(Intent(this, UpdateActivity::class.java)) }
+        // La recherche ne doit pas avoir le focus au lancement : elle ouvrirait ses suggestions.
+        val first = findViewById<LinearLayout>(R.id.tabs).getChildAt(0)
+        first.post { first.requestFocus() }
     }
 
     private val refreshVersion = {
@@ -154,11 +273,10 @@ class MainActivity : Activity() {
     }
 
     private fun addTab(label: Int, target: () -> Screen) {
-        addButton { open(target()) }.setText(label)
+        addButton(findViewById(R.id.tabs)) { open(target()) }.setText(label)
     }
 
-    private fun addButton(action: () -> Unit): TextView {
-        val tabs = findViewById<LinearLayout>(R.id.tabs)
+    private fun addButton(row: LinearLayout, action: () -> Unit): TextView {
         val tab = TextView(this, null, 0, R.style.Tab)
         tab.setOnClickListener { action() }
         val density = resources.displayMetrics.density
@@ -167,13 +285,15 @@ class MainActivity : Activity() {
             (40 * density).toInt(),
         )
         params.marginEnd = (8 * density).toInt()
-        tabs.addView(tab, params)
+        row.addView(tab, params)
         return tab
     }
 
     private fun setUpGrid() {
         grid.adapter = adapter
-        grid.setOnItemClickListener { _, _, position, _ -> select(adapter.getItem(position)) }
+        grid.setOnItemClickListener { _, _, position, _ -> select(position) }
+        playlists = findViewById(R.id.playlists)
+        playlists.setOnClickListener { screen?.channel?.let { open(playlistsOf(it)) } }
         grid.setOnItemLongClickListener { _, _, position, _ ->
             showMenu(adapter.getItem(position))
             true
@@ -188,17 +308,28 @@ class MainActivity : Activity() {
 
     // --- Navigation ---
 
-    private fun follows() = Screen(
-        getString(R.string.tab_follows),
-        getString(R.string.empty_follows),
-        LocalFeed { Store.follows },
-    )
+    private fun news() =
+        Screen(getString(R.string.tab_news), getString(R.string.empty_news), NewsFeed(Store.follows))
+
+    private fun follows() = local(R.string.tab_follows, R.string.empty_follows) { Store.follows }
+
+    private fun local(label: Int, empty: Int, isQueue: Boolean = false, read: () -> List<Item>) =
+        Screen(getString(label), getString(empty), LocalFeed(read), local = read, isQueue = isQueue)
 
     private fun kiosk(label: Int, id: String) =
         Screen(getString(label), getString(R.string.empty_results), KioskFeed(id))
 
     private fun channel(item: Item) =
-        Screen(item.title, getString(R.string.empty_results), ChannelFeed(item))
+        Screen(item.title, getString(R.string.empty_results), ChannelFeed(item), channel = item)
+
+    private fun playlistsOf(channel: Item) = Screen(
+        getString(R.string.playlists_of, channel.title),
+        getString(R.string.empty_playlists),
+        ChannelFeed(channel, ChannelTabs.PLAYLISTS),
+    )
+
+    private fun playlist(item: Item) =
+        Screen(item.title, getString(R.string.empty_results), PlaylistFeed(item), isQueue = true)
 
     private fun open(target: Screen) {
         val current = screen
@@ -213,6 +344,7 @@ class MainActivity : Activity() {
         loading = true
         val request = ++generation
         title.text = target.title
+        playlists.visibility = if (target.channel == null) View.GONE else View.VISIBLE
         adapter.replace(emptyList())
         message.visibility = View.GONE
         progress.visibility = View.VISIBLE
@@ -256,16 +388,28 @@ class MainActivity : Activity() {
         message.visibility = View.VISIBLE
     }
 
-    private fun select(item: Item) {
-        if (item.isChannel) open(channel(item)) else PlayerActivity.start(this, item)
+    private fun select(position: Int) {
+        val item = adapter.getItem(position)
+        when {
+            item.isChannel -> open(channel(item))
+            item.isPlaylist -> open(playlist(item))
+            else -> PlayerActivity.start(this, item, following(item))
+        }
     }
+
+    private fun following(item: Item): List<Item> =
+        if (screen?.isQueue == true) adapter.after(item) else emptyList()
 
     private fun showMenu(item: Item) {
         val actions = ArrayList<Pair<Int, () -> Unit>>()
-        if (!item.isChannel) {
+        if (item.isVideo) {
             actions += R.string.menu_play to {
                 Store.clearProgress(item.url)
-                PlayerActivity.start(this, item)
+                PlayerActivity.start(this, item, following(item))
+            }
+            actions += (if (Store.isLater(item.url)) R.string.menu_not_later else R.string.menu_later) to {
+                Store.toggleLater(item)
+                refreshLocal()
             }
         }
         if (item.authorUrl.isNotEmpty()) {
@@ -274,17 +418,17 @@ class MainActivity : Activity() {
             actions += R.string.menu_channel to { open(channel(target)) }
             actions += (if (followed) R.string.menu_unfollow else R.string.menu_follow) to {
                 Store.toggleFollow(target)
+                refreshLocal()
             }
         }
-        if (screen?.isHistory == true) {
+        if (screen?.title == getString(R.string.tab_history)) {
             actions += R.string.menu_forget to {
                 Store.removeFromHistory(item)
-                adapter.replace(Store.history)
+                refreshLocal()
             }
             actions += R.string.menu_clear to {
                 Store.clearHistory()
-                adapter.replace(emptyList())
-                showMessage(getString(R.string.empty_history))
+                refreshLocal()
             }
         }
         if (actions.isEmpty()) return
@@ -313,6 +457,8 @@ class MainActivity : Activity() {
             notifyDataSetChanged()
         }
 
+        fun after(item: Item): List<Item> = items.drop(items.indexOf(item) + 1).filter { it.isVideo }
+
         override fun getCount() = items.size
         override fun getItem(position: Int) = items[position]
         override fun getItemId(position: Int) = position.toLong()
@@ -320,32 +466,13 @@ class MainActivity : Activity() {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val view = convertView
                 ?: LayoutInflater.from(parent.context).inflate(R.layout.item_card, parent, false)
-            val item = items[position]
-            Thumbs.load(item.thumb, view.findViewById<ImageView>(R.id.thumb))
-            view.findViewById<TextView>(R.id.name).text = item.title
-            view.findViewById<TextView>(R.id.author).text =
-                if (item.isChannel) getString(R.string.channel) else item.author
-
-            val badge = view.findViewById<TextView>(R.id.badge)
-            badge.text = when {
-                item.isLive -> getString(R.string.live)
-                item.durationSec > 0 -> formatDuration(item.durationSec)
-                else -> ""
-            }
-            badge.visibility = if (badge.text.isEmpty()) View.GONE else View.VISIBLE
-
-            val percent = if (item.isChannel) 0 else Store.percent(item.url)
-            val watched = view.findViewById<ProgressBar>(R.id.watched)
-            watched.progress = percent
-            watched.visibility = if (percent > 0) View.VISIBLE else View.GONE
+            bindCard(view, items[position])
             return view
         }
     }
 
-    private fun formatDuration(seconds: Long): String {
-        val h = seconds / 3600
-        val m = seconds % 3600 / 60
-        val s = seconds % 60
-        return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+    private companion object {
+        const val VOICE = 1
+        const val MAX_SUGGESTIONS = 8
     }
 }

@@ -1,0 +1,59 @@
+package fr.younopub.tv
+
+import android.view.View
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.TextView
+
+/** Remplit une carte (`item_card.xml`), dans la grille comme à la fin d'une vidéo. */
+fun bindCard(view: View, item: Item) {
+    val context = view.context
+    Thumbs.load(item.thumb, view.findViewById<ImageView>(R.id.thumb))
+    view.findViewById<TextView>(R.id.name).text = item.title
+    view.findViewById<TextView>(R.id.author).text = when {
+        item.isChannel -> context.getString(R.string.channel)
+        else -> listOf(item.author, age(item.publishedMs)).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    val badge = view.findViewById<TextView>(R.id.badge)
+    badge.text = when {
+        item.isPlaylist && item.count > 0 -> count(view, item.count)
+        item.isPlaylist -> context.getString(R.string.playlist)
+        item.isLive -> context.getString(R.string.live)
+        item.durationSec > 0 -> formatDuration(item.durationSec)
+        else -> ""
+    }
+    badge.visibility = if (badge.text.isEmpty()) View.GONE else View.VISIBLE
+
+    val percent = if (item.isVideo) Store.percent(item.url) else 0
+    val watched = view.findViewById<ProgressBar>(R.id.watched)
+    watched.progress = percent
+    watched.visibility = if (percent > 0) View.VISIBLE else View.GONE
+}
+
+private fun count(view: View, count: Long) =
+    view.resources.getQuantityString(R.plurals.playlist_count, count.toInt(), count.toInt())
+
+/** « il y a 3 jours ». YouTube ne donne ce texte qu'en anglais. */
+internal fun age(publishedMs: Long, now: Long = System.currentTimeMillis()): String {
+    if (publishedMs !in 1..now) return ""
+    val minutes = (now - publishedMs) / 60_000
+    val days = minutes / 1440
+    fun text(n: Long, unit: String) = "il y a $n $unit" + if (n > 1 && !unit.endsWith("s")) "s" else ""
+    return when {
+        minutes < 1 -> "à l'instant"
+        minutes < 60 -> text(minutes, "minute")
+        days < 1 -> text(minutes / 60, "heure")
+        days < 14 -> text(days, "jour")
+        days < 30 -> text(days / 7, "semaine")
+        days < 365 -> text(days / 30, "mois")
+        else -> text(days / 365, "an")
+    }
+}
+
+private fun formatDuration(seconds: Long): String {
+    val h = seconds / 3600
+    val m = seconds % 3600 / 60
+    val s = seconds % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}

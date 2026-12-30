@@ -1,5 +1,6 @@
 package fr.younopub.tv
 
+import android.util.Log
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
@@ -7,7 +8,9 @@ import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.search.SearchInfo
+import java.util.concurrent.Executors
 
 class FeedPage(val items: List<Item>, val next: Page?)
 
@@ -56,23 +59,24 @@ class KioskFeed(private val id: String) : Feed() {
     }
 }
 
-class ChannelFeed(private val channel: Item) : Feed() {
+/** Un onglet d'une chaîne : ses vidéos ou ses playlists. */
+class ChannelFeed(private val channel: Item, private val filter: String = ChannelTabs.VIDEOS) : Feed() {
     private val service = ServiceList.YouTube
     private var tab: ListLinkHandler? = null
 
     override fun first(): FeedPage {
-        val info = ChannelInfo.getInfo(service, channel.url)
-        val videos = info.tabs.firstOrNull { ChannelTabs.VIDEOS in it.contentFilters }
-            ?: info.tabs.firstOrNull()
+        val tabs = ChannelInfo.getInfo(service, channel.url).tabs
+        val found = tabs.firstOrNull { filter in it.contentFilters }
+            ?: tabs.firstOrNull().takeIf { filter == ChannelTabs.VIDEOS }
             ?: return FeedPage(emptyList(), null)
-        tab = videos
-        val result = ChannelTabInfo.getInfo(service, videos)
+        tab = found
+        val result = ChannelTabInfo.getInfo(service, found)
         return complete(page(result.relatedItems, result.nextPage))
     }
 
     override fun more(page: Page): FeedPage {
-        val videos = tab ?: return FeedPage(emptyList(), null)
-        val result = ChannelTabInfo.getMoreItems(service, videos, page)
+        val current = tab ?: return FeedPage(emptyList(), null)
+        val result = ChannelTabInfo.getMoreItems(service, current, page)
         return complete(page(result.items, result.nextPage))
     }
 
@@ -83,4 +87,62 @@ class ChannelFeed(private val channel: Item) : Feed() {
         },
         page.next,
     )
+}
+
+class PlaylistFeed(private val playlist: Item) : Feed() {
+    private val service = ServiceList.YouTube
+
+    override fun first(): FeedPage {
+        val info = PlaylistInfo.getInfo(service, playlist.url)
+        return page(info.relatedItems, info.nextPage)
+    }
+
+    override fun more(page: Page): FeedPage {
+        val result = PlaylistInfo.getMoreItems(service, playlist.url, page)
+        return page(result.items, result.nextPage)
+    }
+}
+
+/** Les dernières vidéos de toutes les chaînes suivies, de la plus récente à la plus ancienne. */
+class NewsFeed(
+    private val channels: List<Item>,
+    private val videos: (Item) -> List<Item> = { ChannelFeed(it).first().items },
+) : Feed() {
+    override fun first(): FeedPage {
+        val urls = channels.map { it.url }
+        cached?.takeIf { it.urls == urls && System.nanoTime() - it.at < CACHE_NS }?.let { return it.page }
+
+        val results = channels
+            .map { channel -> pool.submit<Result<List<Item>>> { runCatching { videos(channel) } } }
+            .map { it.get() }
+        results.forEach { result -> result.onFailure { Log.w("YouNoPub", "Chaîne illisible", it) } }
+        // Une chaîne en panne ne cache pas les autres ; si toutes le sont, on montre l'erreur.
+        if (results.isNotEmpty() && results.all { it.isFailure }) results.first().getOrThrow()
+
+        val page = FeedPage(merge(results.map { it.getOrDefault(emptyList()) }), null)
+        if (results.all { it.isSuccess }) cached = Cached(urls, System.nanoTime(), page)
+        return page
+    }
+
+    private class Cached(val urls: List<String>, val at: Long, val page: FeedPage)
+
+    companion object {
+        private const val MAX = 200
+        private const val CACHE_NS = 10 * 60 * 1_000_000_000L
+
+        // À part : attendre ces requêtes depuis Tasks pourrait occuper toutes ses places.
+        private val pool = Executors.newFixedThreadPool(6)
+
+        /** Revenir sur l'onglet ne redemande pas toutes les chaînes. */
+        @Volatile
+        private var cached: Cached? = null
+
+        /** Les vidéos sans date vont à la fin, les annonces de vidéos à venir sont écartées. */
+        internal fun merge(lists: List<List<Item>>, now: Long = System.currentTimeMillis()): List<Item> =
+            lists.flatten()
+                .filter { it.isVideo && it.publishedMs <= now }
+                .distinctBy { it.url }
+                .sortedByDescending { it.publishedMs }
+                .take(MAX)
+    }
 }
