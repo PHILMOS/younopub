@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.text.Editable
@@ -32,6 +33,8 @@ class MainActivity : Activity() {
     private lateinit var message: TextView
     private lateinit var progress: ProgressBar
     private lateinit var version: TextView
+    private lateinit var menu: SideMenu
+    private lateinit var searchBar: View
     private lateinit var playlists: View
 
     private val adapter = CardAdapter()
@@ -46,6 +49,7 @@ class MainActivity : Activity() {
         val isQueue: Boolean = false,
         /** La chaîne dont ce sont les vidéos. */
         val channel: Item? = null,
+        val isSearch: Boolean = false,
     )
 
     /** Écrans précédents, pour le bouton Retour. */
@@ -56,6 +60,7 @@ class MainActivity : Activity() {
 
     /** Incrémenté à chaque changement d'écran : écarte les réponses arrivées trop tard. */
     private var generation = 0
+    private var suggestionRequest = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,16 +70,14 @@ class MainActivity : Activity() {
         grid = findViewById(R.id.grid)
         message = findViewById(R.id.message)
         progress = findViewById(R.id.progress)
+        menu = findViewById(R.id.menu)
+        searchBar = findViewById(R.id.search_bar)
 
         setUpSearch()
         setUpSuggestions()
         setUpVoice()
-        setUpSettings()
-        setUpTabs()
         setUpGrid()
-
-        if (Store.follows.isEmpty()) open(kiosk(R.string.tab_music, "trending_music"))
-        else open(news())
+        setUpMenu()
     }
 
     override fun onStart() {
@@ -107,11 +110,13 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (back.isEmpty()) {
+        if (back.isNotEmpty()) {
+            show(back.removeAt(back.lastIndex))
+        } else if (!menu.isFocusInside) {
+            menu.focus()
+        } else {
             @Suppress("DEPRECATION")
             super.onBackPressed()
-        } else {
-            show(back.removeAt(back.lastIndex))
         }
     }
 
@@ -133,7 +138,6 @@ class MainActivity : Activity() {
     private fun setUpSuggestions() {
         val scroll = findViewById<View>(R.id.suggestions_scroll)
         val row = findViewById<LinearLayout>(R.id.suggestions)
-        var request = 0
 
         fun fill(texts: List<String>, clearable: Boolean) {
             row.removeAllViews()
@@ -152,14 +156,14 @@ class MainActivity : Activity() {
         }
 
         fun refresh() {
-            val current = ++request
+            val current = ++suggestionRequest
             val query = search.text.toString().trim()
             if (query.isEmpty()) return fill(Store.searches, clearable = true)
             // Une courte pause évite une requête par lettre.
             search.postDelayed({
-                if (current != request) return@postDelayed
+                if (current != suggestionRequest) return@postDelayed
                 Tasks.run({ ServiceList.YouTube.suggestionExtractor.suggestionList(query) }) { result ->
-                    if (current == request && !isDestroyed) {
+                    if (current == suggestionRequest && !isDestroyed) {
                         fill(result.getOrDefault(emptyList()).take(MAX_SUGGESTIONS), clearable = false)
                     }
                 }
@@ -177,10 +181,14 @@ class MainActivity : Activity() {
             if (new === search) {
                 if (old?.parent !== row) refresh()
             } else if (new != null && new.parent !== row) {
-                request++
-                scroll.visibility = View.GONE
+                hideSuggestions()
             }
         }
+    }
+
+    private fun hideSuggestions() {
+        suggestionRequest++
+        findViewById<View>(R.id.suggestions_scroll).visibility = View.GONE
     }
 
     private fun setUpVoice() {
@@ -207,15 +215,10 @@ class MainActivity : Activity() {
         Store.addSearch(query)
         search.setText(query)
         search.setSelection(query.length)
-        // Le focus quitte la recherche, ce qui masque les suggestions pendant le chargement.
-        findViewById<LinearLayout>(R.id.tabs).getChildAt(0).requestFocus()
-        open(Screen("« $query »", getString(R.string.empty_results), SearchFeed(query)))
-    }
-
-    private fun setUpSettings() {
-        findViewById<View>(R.id.settings).setOnClickListener { showSettings() }
-        version = findViewById(R.id.version)
-        version.setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
+        // Le focus attend les résultats sur la recherche, sans les suggestions.
+        search.requestFocus()
+        hideSuggestions()
+        open(Screen("« $query »", getString(R.string.empty_results), SearchFeed(query), isSearch = true))
     }
 
     /** Chaque appui sur OK passe à la valeur suivante, sans fermer la liste. */
@@ -249,31 +252,70 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun setUpTabs() {
-        addTab(R.string.tab_news) { news() }
-        addTab(R.string.tab_follows) { follows() }
-        addTab(R.string.tab_later) { local(R.string.tab_later, R.string.empty_later, isQueue = true) { Store.later } }
-        addTab(R.string.tab_history) {
+    private fun setUpMenu() {
+        val searchItem = menu.add(R.drawable.menu_search, R.string.tab_search) { openSearch() }
+        searchItem.id = R.id.menu_search
+        val news = addTab(R.drawable.menu_news, R.string.tab_news) { news() }
+        addTab(R.drawable.menu_channels, R.string.tab_follows) { follows() }
+        addTab(R.drawable.menu_later, R.string.tab_later) {
+            local(R.string.tab_later, R.string.empty_later, isQueue = true) { Store.later }
+        }
+        addTab(R.drawable.menu_history, R.string.tab_history) {
             local(R.string.tab_history, R.string.empty_history) { Store.history }
         }
-        addTab(R.string.tab_music) { kiosk(R.string.tab_music, "trending_music") }
-        addTab(R.string.tab_gaming) { kiosk(R.string.tab_gaming, "trending_gaming") }
-        addTab(R.string.tab_movies) { kiosk(R.string.tab_movies, "trending_movies_and_shows") }
-        addTab(R.string.tab_live) { kiosk(R.string.tab_live, "live") }
-        // La recherche ne doit pas avoir le focus au lancement : elle ouvrirait ses suggestions.
-        val first = findViewById<LinearLayout>(R.id.tabs).getChildAt(0)
-        first.post { first.requestFocus() }
+        val music = addTab(R.drawable.menu_music, R.string.tab_music) { kiosk(R.string.tab_music, "trending_music") }
+        addTab(R.drawable.menu_gaming, R.string.tab_gaming) { kiosk(R.string.tab_gaming, "trending_gaming") }
+        addTab(R.drawable.menu_movies, R.string.tab_movies) {
+            kiosk(R.string.tab_movies, "trending_movies_and_shows")
+        }
+        addTab(R.drawable.menu_live, R.string.tab_live) { kiosk(R.string.tab_live, "live") }
+        menu.addSpace()
+        menu.add(R.drawable.menu_settings, R.string.settings) { showSettings() }
+        version = menu.add(R.drawable.menu_version, null) {
+            startActivity(Intent(this, UpdateActivity::class.java))
+        }
+
+        val first = if (Store.follows.isEmpty()) music else news
+        first.performClick()
+        // Une fois la fenêtre prête, sinon le focus est refusé.
+        first.post { if (!grid.hasFocus()) first.requestFocus() }
     }
 
     private val refreshVersion = {
         val new = Updater.available
         version.text =
             if (new == null) getString(R.string.version, BuildConfig.VERSION_NAME) else getString(R.string.update_button)
-        version.setTextColor(getColor(if (new == null) R.color.text_dim else R.color.accent))
+        // La couleur signale la mise à jour même quand le menu est fermé.
+        val color = ColorStateList.valueOf(getColor(if (new == null) R.color.text_dim else R.color.update))
+        version.setTextColor(color)
+        version.compoundDrawableTintList = color
     }
 
-    private fun addTab(label: Int, target: () -> Screen) {
-        addButton(findViewById(R.id.tabs)) { open(target()) }.setText(label)
+    private fun addTab(icon: Int, label: Int, target: () -> Screen): View {
+        lateinit var item: View
+        item = menu.add(icon, label) { openTab(item, target()) }
+        return item
+    }
+
+    /** Retour ramène ensuite au menu, pas aux entrées visitées avant. */
+    private fun openTab(item: View, target: Screen) {
+        menu.select(item)
+        back.clear()
+        show(target)
+    }
+
+    private fun openSearch() {
+        openTab(
+            findViewById(R.id.menu_search),
+            Screen(
+                getString(R.string.tab_search),
+                getString(R.string.empty_search),
+                LocalFeed { emptyList() },
+                isSearch = true,
+            ),
+        )
+        search.text.clear()
+        search.requestFocus()
     }
 
     private fun addButton(row: LinearLayout, action: () -> Unit): TextView {
@@ -344,6 +386,7 @@ class MainActivity : Activity() {
         loading = true
         val request = ++generation
         title.text = target.title
+        searchBar.visibility = if (target.isSearch) View.VISIBLE else View.GONE
         playlists.visibility = if (target.channel == null) View.GONE else View.VISIBLE
         adapter.replace(emptyList())
         message.visibility = View.GONE

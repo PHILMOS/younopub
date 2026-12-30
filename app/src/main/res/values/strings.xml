@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">YouNoPub</string>
     <string name="search_hint">Rechercher une vidéo ou une chaîne</string>
+    <string name="tab_search">Recherche</string>
     <string name="tab_news">Nouveautés</string>
     <string name="tab_later">À regarder</string>
     <string name="tab_follows">Mes chaînes</string>
@@ -13,7 +14,7 @@
     <string name="empty_follows">Aucune chaîne suivie. Restez appuyé sur OK sur une vidéo pour suivre sa chaîne.</string>
     <string name="empty_history">Aucune vidéo regardée pour le moment.</string>
     <string name="empty_results">Aucun résultat.</string>
-    <string name="error">Échec : %1$s\n\nAppuyez sur OK sur un onglet pour réessayer.</string>
+    <string name="error">Échec : %1$s\n\nAppuyez sur OK dans le menu pour réessayer.</string>
     <string name="live">DIRECT</string>
     <string name="channel">Chaîne</string>
     <string name="menu_play">Lire depuis le début</string>
@@ -58,6 +59,7 @@
     <string name="up_next">À suivre</string>
     <string name="up_next_countdown">À suivre dans %1$d s</string>
     <string name="empty_later">Aucune vidéo de côté. Restez appuyé sur OK sur une vidéo pour la garder ici.</string>
+    <string name="empty_search">Appuyez sur OK sur le champ de recherche pour écrire, ou choisissez une recherche récente.</string>
     <string name="empty_news">Aucune vidéo. Suivez des chaînes pour voir ici ce qu\'elles publient : restez appuyé sur OK sur une vidéo.</string>
     <string name="empty_playlists">Cette chaîne n\'a pas de playlist.</string>
     <string name="menu_later">Regarder plus tard</string>
