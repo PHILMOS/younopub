@@ -2,16 +2,14 @@
 <resources>
     <string name="app_name">YouNoPub</string>
     <string name="search_hint">Rechercher une vidéo ou une chaîne</string>
+    <string name="tab_news">Nouveautés</string>
+    <string name="tab_later">À regarder</string>
     <string name="tab_follows">Mes chaînes</string>
     <string name="tab_history">Historique</string>
     <string name="tab_music">Musique</string>
     <string name="tab_gaming">Jeux</string>
     <string name="tab_movies">Bandes-annonces</string>
     <string name="tab_live">Direct</string>
-    <string name="quality">Qualité : %1$dp</string>
-    <string name="sponsors_skipped">Sponsors : passés</string>
-    <string name="sponsors_played">Sponsors : lus</string>
-    <string name="sponsor_skipped">Sponsor passé</string>
     <string name="empty_follows">Aucune chaîne suivie. Restez appuyé sur OK sur une vidéo pour suivre sa chaîne.</string>
     <string name="empty_history">Aucune vidéo regardée pour le moment.</string>
     <string name="empty_results">Aucun résultat.</string>
@@ -35,4 +33,33 @@
     <string name="update_confirm">Confirmez l\'installation, puis rouvrez YouNoPub.</string>
     <string name="update_unreachable">GitHub ne répond pas. Vérifiez la connexion Internet de la TV.</string>
     <string name="update_failed">L\'installation a échoué. %1$s</string>
+    <string name="voice">Dicter</string>
+    <string name="search_clear">Effacer</string>
+    <string name="settings">Réglages</string>
+    <string name="setting_quality">Qualité maximale</string>
+    <string name="setting_sponsors">Sponsors</string>
+    <string name="setting_intros">Intros et génériques de fin</string>
+    <string name="setting_calls">« Abonnez-vous » et autopromotion</string>
+    <string name="setting_autoplay">Lecture enchaînée</string>
+    <string name="skip_on">Sautés</string>
+    <string name="skip_off">Lus</string>
+    <string name="on">Oui</string>
+    <string name="off">Non</string>
+    <string name="skipped_sponsor">Sponsor passé</string>
+    <string name="skipped_intro">Générique passé</string>
+    <string name="skipped_call">Autopromotion passée</string>
+    <string name="playlist">Playlist</string>
+    <plurals name="playlist_count">
+        <item quantity="one">%1$d vidéo</item>
+        <item quantity="other">%1$d vidéos</item>
+    </plurals>
+    <string name="playlists">Playlists</string>
+    <string name="playlists_of">%1$s : playlists</string>
+    <string name="up_next">À suivre</string>
+    <string name="up_next_countdown">À suivre dans %1$d s</string>
+    <string name="empty_later">Aucune vidéo de côté. Restez appuyé sur OK sur une vidéo pour la garder ici.</string>
+    <string name="empty_news">Aucune vidéo. Suivez des chaînes pour voir ici ce qu\'elles publient : restez appuyé sur OK sur une vidéo.</string>
+    <string name="empty_playlists">Cette chaîne n\'a pas de playlist.</string>
+    <string name="menu_later">Regarder plus tard</string>
+    <string name="menu_not_later">Retirer de « À regarder »</string>
 </resources>

@@ -5,9 +5,10 @@ import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Historique, chaînes suivies et réglages. Tout reste sur l'appareil. */
+/** Historique, listes et réglages. Tout reste sur l'appareil. */
 object Store {
     private const val MAX_HISTORY = 200
+    private const val MAX_SEARCHES = 10
     val QUALITIES = listOf(480, 720, 1080, 1440, 2160)
 
     private lateinit var prefs: SharedPreferences
@@ -18,6 +19,9 @@ object Store {
 
     val history: List<Item> get() = read("history")
     val follows: List<Item> get() = read("follows")
+
+    /** À regarder plus tard, dans l'ordre d'ajout. */
+    val later: List<Item> get() = read("later")
 
     fun addToHistory(item: Item) {
         val all = listOf(item) + history.filter { it.url != item.url }
@@ -48,9 +52,39 @@ object Store {
         get() = prefs.getInt("maxHeight", 1080)
         set(value) = prefs.edit().putInt("maxHeight", value).apply()
 
-    var skipSponsors: Boolean
-        get() = prefs.getBoolean("skipSponsors", true)
-        set(value) = prefs.edit().putBoolean("skipSponsors", value).apply()
+    fun isLater(url: String) = later.any { it.url == url }
+
+    fun toggleLater(video: Item) {
+        val others = later.filter { it.url != video.url }
+        write("later", if (isLater(video.url)) others else others + video)
+    }
+
+    /** Dernières recherches, la plus récente d'abord. */
+    val searches: List<String>
+        get() = runCatching {
+            val array = JSONArray(prefs.getString("searches", null) ?: "[]")
+            (0 until array.length()).map { array.getString(it) }
+        }.getOrElse { emptyList() }
+
+    fun addSearch(query: String) {
+        val all = listOf(query) + searches.filter { !it.equals(query, ignoreCase = true) }
+        prefs.edit().putString("searches", JSONArray(all.take(MAX_SEARCHES)).toString()).apply()
+    }
+
+    fun clearSearches() = prefs.edit().remove("searches").apply()
+
+    fun skips(kind: Skip) = prefs.getBoolean(kind.key, true)
+
+    fun setSkips(kind: Skip, value: Boolean) = prefs.edit().putBoolean(kind.key, value).apply()
+
+    var autoplay: Boolean
+        get() = prefs.getBoolean("autoplay", true)
+        set(value) = prefs.edit().putBoolean("autoplay", value).apply()
+
+    /** Langue des sous-titres à afficher, ou null s'ils sont masqués. */
+    var subtitles: String?
+        get() = prefs.getString("subtitles", null)
+        set(value) = prefs.edit().putString("subtitles", value).apply()
 
     // Positions de lecture : url -> [position en ms, durée en ms]
 

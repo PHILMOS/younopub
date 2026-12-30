@@ -4,13 +4,16 @@ Lecteur vidéo pour Android TV, pour un usage personnel. Il lit les vidéos YouT
 
 ## Fonctions
 
-- Recherche de vidéos et de chaînes
+- Onglet Nouveautés : les dernières vidéos des chaînes suivies
+- Recherche de vidéos, de chaînes et de playlists, avec suggestions et dictée vocale si la TV la propose
+- Playlists des chaînes et liste « À regarder »
 - Onglets Musique, Jeux, Bandes-annonces et Direct
-- Mises à jour depuis l'application
-- Chaînes suivies, enregistrées sur l'appareil
-- Historique et reprise de lecture
-- Saut automatique des passages sponsorisés signalés par la communauté [SponsorBlock](https://sponsor.ajay.app), désactivable avec le bouton « Sponsors »
+- Chaînes suivies, historique et reprise de lecture, enregistrés sur l'appareil
+- Lecture enchaînée : la vidéo suivante de la playlist, sinon une vidéo suggérée
+- Sous-titres
+- Saut automatique des sponsors, des intros, des génériques de fin et des « abonnez-vous » signalés par la communauté [SponsorBlock](https://sponsor.ajay.app)
 - Qualité maximale réglable de 480p à 2160p, selon ce que la TV sait décoder
+- Mises à jour depuis l'application
 
 ## Installer sur la TV
 
@@ -50,11 +53,11 @@ L'APK se trouve dans `app/build/outputs/apk/release/`. Sans `release.jks` à la 
 | Touche | Effet |
 | --- | --- |
 | OK | Lire la vidéo ou ouvrir la chaîne |
-| OK maintenu | Menu : suivre la chaîne, lire depuis le début, retirer de l'historique |
+| OK maintenu | Menu : suivre la chaîne, regarder plus tard, lire depuis le début, retirer de l'historique |
 | Gauche / droite pendant la lecture | Reculer / avancer de 10 s |
 | Retour | Masquer les commandes, puis revenir à l'écran précédent |
 
-Un passage sponsorisé n'est sauté qu'une fois : revenez en arrière pour le regarder.
+Un passage n'est sauté qu'une fois : revenez en arrière pour le regarder. Le bouton « Réglages » choisit les passages à sauter et désactive la lecture enchaînée, qui s'arrête aussi après cinq vidéos sans toucher à la télécommande.
 
 ## Quand la lecture ne marche plus
 
@@ -67,12 +70,13 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | Fichier | Rôle |
 | --- | --- |
 | `Http.kt` | Client HTTP utilisé par NewPipeExtractor |
-| `Feed.kt` | Recherche, sélections, chaînes, listes locales |
+| `Feed.kt` | Recherche, sélections, chaînes, playlists, nouveautés |
 | `Streams.kt` | Choix des pistes et requêtes vers les serveurs vidéo |
-| `Sponsors.kt` | Passages sponsorisés à sauter |
+| `Sponsors.kt` | Passages à sauter |
 | `PlayerActivity.kt` | Lecture, avec repli automatique sur une autre source |
-| `MainActivity.kt` | Grille, onglets, menus |
-| `Store.kt` | Historique, chaînes suivies, réglages |
+| `MainActivity.kt` | Grille, onglets, recherche, menus, réglages |
+| `Cards.kt` | Contenu d'une carte |
+| `Store.kt` | Historique, listes, réglages |
 | `Updater.kt` | Recherche, téléchargement et installation des mises à jour |
 | `UpdateActivity.kt` | Écran des nouveautés |
 | `tools/publish.sh` | Publication d'une version sur la branche `apk` |

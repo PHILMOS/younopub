@@ -4,17 +4,26 @@ import org.json.JSONArray
 import org.schabi.newpipe.extractor.ServiceList
 import java.security.MessageDigest
 
-/** Un passage à sauter, en millisecondes. */
-data class Segment(val startMs: Long, val endMs: Long)
+/** Un genre de passage, avec son réglage et ses catégories SponsorBlock. */
+enum class Skip(val key: String, val setting: Int, val message: Int, vararg val categories: String) {
+    SPONSOR("skipSponsors", R.string.setting_sponsors, R.string.skipped_sponsor, "sponsor"),
+    INTRO("skipIntros", R.string.setting_intros, R.string.skipped_intro, "intro", "outro"),
+    CALL("skipCalls", R.string.setting_calls, R.string.skipped_call, "interaction", "selfpromo"),
+}
 
-/** Passages sponsorisés signalés par la communauté SponsorBlock (https://sponsor.ajay.app). */
+/** Un passage à sauter, en millisecondes. */
+data class Segment(val startMs: Long, val endMs: Long, val kind: Skip)
+
+/** Passages signalés par la communauté SponsorBlock (https://sponsor.ajay.app). */
 object Sponsors {
     private const val API = "https://sponsor.ajay.app/api/skipSegments/"
 
     /** Bloquant (réseau) : à appeler via [Tasks]. */
-    fun fetch(videoUrl: String): List<Segment> {
+    fun fetch(videoUrl: String, kinds: List<Skip>): List<Segment> {
+        if (kinds.isEmpty()) return emptyList()
         val id = ServiceList.YouTube.streamLHFactory.fromUrl(videoUrl).id
-        val response = Http.get("$API${hashPrefix(id)}?category=sponsor&actionType=skip")
+        val categories = kinds.flatMap { it.categories.asList() }.joinToString("&") { "category=$it" }
+        val response = Http.get("$API${hashPrefix(id)}?$categories&actionType=skip")
         return when (val code = response.responseCode()) {
             200 -> parse(response.responseBody(), id)
             404 -> emptyList() // aucun passage signalé
@@ -34,11 +43,15 @@ object Sponsors {
             .filter { it.getString("videoID") == videoId }
             .flatMap { video ->
                 val segments = video.getJSONArray("segments")
-                (0 until segments.length()).map {
-                    val bounds = segments.getJSONObject(it).getJSONArray("segment")
+                (0 until segments.length()).mapNotNull { index ->
+                    val segment = segments.getJSONObject(index)
+                    val category = segment.getString("category")
+                    val kind = Skip.entries.firstOrNull { category in it.categories } ?: return@mapNotNull null
+                    val bounds = segment.getJSONArray("segment")
                     Segment(
                         (bounds.getDouble(0) * 1000).toLong(),
                         (bounds.getDouble(1) * 1000).toLong(),
+                        kind,
                     )
                 }
             }

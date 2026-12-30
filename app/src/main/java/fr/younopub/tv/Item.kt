@@ -4,10 +4,11 @@ import org.json.JSONObject
 import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 
-/** Une carte de la grille : une vidéo ou une chaîne. */
+/** Une carte de la grille : une vidéo, une chaîne ou une playlist. */
 data class Item(
     val url: String,
     val title: String,
@@ -17,7 +18,14 @@ data class Item(
     val durationSec: Long,
     val isLive: Boolean = false,
     val isChannel: Boolean = false,
+    val isPlaylist: Boolean = false,
+    /** Nombre de vidéos d'une playlist, 0 s'il est inconnu. */
+    val count: Long = 0,
+    /** Date de publication en millisecondes, souvent approximative, 0 si elle est inconnue. Pas enregistrée. */
+    val publishedMs: Long = 0,
 ) {
+    val isVideo get() = !isChannel && !isPlaylist
+
     fun toJson(): JSONObject = JSONObject()
         .put("url", url)
         .put("title", title)
@@ -49,6 +57,17 @@ data class Item(
                 thumb = pickThumb(info.thumbnails),
                 durationSec = info.duration,
                 isLive = info.streamType == StreamType.LIVE_STREAM,
+                publishedMs = info.uploadDate?.instant?.toEpochMilli() ?: 0,
+            )
+            is PlaylistInfoItem -> Item(
+                url = info.url,
+                title = info.name,
+                author = info.uploaderName.orEmpty(),
+                authorUrl = info.uploaderUrl.orEmpty(),
+                thumb = pickThumb(info.thumbnails),
+                durationSec = 0,
+                isPlaylist = true,
+                count = info.streamCount.coerceAtLeast(0),
             )
             is ChannelInfoItem -> channel(info.url, info.name, pickThumb(info.thumbnails))
             else -> null
