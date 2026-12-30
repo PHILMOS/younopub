@@ -1,6 +1,6 @@
 {
   "versionCode": 2,
   "versionName": "1.1",
-  "notes": "L'application se met à jour toute seule : le bouton « Version », au bout des onglets, montre les nouveautés et installe la dernière version.",
+  "notes": "Les passages sponsorisés sont sautés automatiquement : le bouton « Sponsors » désactive la fonction. L'application se met à jour depuis la TV : le bouton « Version », au bout des onglets, montre les nouveautés et installe la dernière version.",
   "history": []
 }
