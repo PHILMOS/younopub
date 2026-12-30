@@ -1,6 +1,12 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
-  "notes": "Les passages sponsorisés sont sautés automatiquement : le bouton « Sponsors » désactive la fonction. L'application se met à jour depuis la TV : le bouton « Version », au bout des onglets, montre les nouveautés et installe la dernière version.",
-  "history": []
+  "versionCode": 3,
+  "versionName": "1.2",
+  "notes": "• Nouveautés : les dernières vidéos de toutes vos chaînes suivies, dans le premier onglet.\n• À la fin d'une vidéo, la suivante se lance après quelques secondes, ou choisissez-en une autre.\n• Sous-titres : bouton CC pendant la lecture.\n• Recherche : vos dernières recherches, des suggestions pendant la frappe et la dictée si la TV la propose.\n• Playlists : bouton « Playlists » sur la page d'une chaîne. « À regarder » garde des vidéos pour plus tard : restez appuyé sur OK.\n• Les intros, les génériques et les « abonnez-vous » sont sautés aussi. Tout se règle avec le bouton « Réglages ».",
+  "history": [
+    {
+      "versionCode": 2,
+      "versionName": "1.1",
+      "notes": "Les passages sponsorisés sont sautés automatiquement : le bouton « Sponsors » désactive la fonction. L'application se met à jour depuis la TV : le bouton « Version », au bout des onglets, montre les nouveautés et installe la dernière version."
+    }
+  ]
 }
