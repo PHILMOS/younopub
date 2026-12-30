@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">YouNoPub</string>
+    <string name="search_hint">Rechercher une vidéo ou une chaîne</string>
+    <string name="tab_follows">Mes chaînes</string>
+    <string name="tab_history">Historique</string>
+    <string name="tab_music">Musique</string>
+    <string name="tab_gaming">Jeux</string>
+    <string name="tab_movies">Bandes-annonces</string>
+    <string name="tab_live">Direct</string>
+    <string name="quality">Qualité : %1$dp</string>
+    <string name="empty_follows">Aucune chaîne suivie. Restez appuyé sur OK sur une vidéo pour suivre sa chaîne.</string>
+    <string name="empty_history">Aucune vidéo regardée pour le moment.</string>
+    <string name="empty_results">Aucun résultat.</string>
+    <string name="error">Échec : %1$s\n\nAppuyez sur OK sur un onglet pour réessayer.</string>
+    <string name="live">DIRECT</string>
+    <string name="channel">Chaîne</string>
+    <string name="menu_play">Lire depuis le début</string>
+    <string name="menu_channel">Voir la chaîne</string>
+    <string name="menu_follow">Suivre la chaîne</string>
+    <string name="menu_unfollow">Ne plus suivre la chaîne</string>
+    <string name="menu_forget">Retirer de l\'historique</string>
+    <string name="menu_clear">Effacer tout l\'historique</string>
+    <string name="no_stream">Aucun flux lisible pour cette vidéo.</string>
+</resources>
