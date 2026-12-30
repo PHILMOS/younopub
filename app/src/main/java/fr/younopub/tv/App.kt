@@ -27,4 +27,9 @@ object Tasks {
             main.post { done(result) }
         }
     }
+
+    /** Pour donner des nouvelles d'un travail en cours. */
+    fun ui(work: () -> Unit) {
+        main.post(work)
+    }
 }

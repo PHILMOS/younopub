@@ -3,6 +3,7 @@ package fr.younopub.tv
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -26,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var grid: GridView
     private lateinit var message: TextView
     private lateinit var progress: ProgressBar
+    private lateinit var version: TextView
 
     private val adapter = CardAdapter()
 
@@ -57,6 +59,18 @@ class MainActivity : Activity() {
 
         if (Store.follows.isEmpty()) open(kiosk(R.string.tab_music, "trending_music"))
         else open(follows())
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Updater.listeners += refreshVersion
+        refreshVersion()
+        Updater.check()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Updater.listeners -= refreshVersion
     }
 
     override fun onResume() {
@@ -116,13 +130,24 @@ class MainActivity : Activity() {
         addTab(R.string.tab_gaming) { kiosk(R.string.tab_gaming, "trending_gaming") }
         addTab(R.string.tab_movies) { kiosk(R.string.tab_movies, "trending_movies_and_shows") }
         addTab(R.string.tab_live) { kiosk(R.string.tab_live, "live") }
+        version = addButton { startActivity(Intent(this, UpdateActivity::class.java)) }
+    }
+
+    private val refreshVersion = {
+        val new = Updater.available
+        version.text =
+            if (new == null) getString(R.string.version, BuildConfig.VERSION_NAME) else getString(R.string.update_button)
+        version.setTextColor(getColor(if (new == null) R.color.text_dim else R.color.accent))
     }
 
     private fun addTab(label: Int, target: () -> Screen) {
+        addButton { open(target()) }.setText(label)
+    }
+
+    private fun addButton(action: () -> Unit): TextView {
         val tabs = findViewById<LinearLayout>(R.id.tabs)
         val tab = TextView(this, null, 0, R.style.Tab)
-        tab.setText(label)
-        tab.setOnClickListener { open(target()) }
+        tab.setOnClickListener { action() }
         val density = resources.displayMetrics.density
         val params = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -130,6 +155,7 @@ class MainActivity : Activity() {
         )
         params.marginEnd = (8 * density).toInt()
         tabs.addView(tab, params)
+        return tab
     }
 
     private fun setUpGrid() {

@@ -6,34 +6,43 @@ Lecteur vidéo pour Android TV, pour un usage personnel. Il lit les vidéos YouT
 
 - Recherche de vidéos et de chaînes
 - Onglets Musique, Jeux, Bandes-annonces et Direct
+- Mises à jour depuis l'application
 - Chaînes suivies, enregistrées sur l'appareil
 - Historique et reprise de lecture
 - Qualité maximale réglable de 480p à 2160p, selon ce que la TV sait décoder
 
-## Obtenir l'APK
-
-**Avec GitHub, sans rien installer.** L'action « APK » compile l'application à chaque envoi de code ; téléchargez ensuite `YouNoPub` dans la page de l'exécution (onglet Actions).
-
-**Avec Android Studio.** Ouvrez le dossier avec une version récente (compatible AGP 9.5), puis Build > Build APK. En ligne de commande, avec un JDK 21 et le SDK Android :
-
-```
-./gradlew assembleDebug
-```
-
-L'APK se trouve dans `app/build/outputs/apk/debug/`.
-
 ## Installer sur la TV
 
-1. Sur la TV, ouvrez les informations système et appuyez 7 fois sur le numéro de build.
-2. Dans les options pour les développeurs, activez le débogage USB ou réseau.
-3. Depuis l'ordinateur :
+Avec l'application *Downloader* du Play Store de la TV : saisissez `github.com/philmos/younopub/raw/apk/younopub.apk`, puis autorisez Downloader à installer des applications inconnues.
+
+Depuis un ordinateur, une fois le débogage réseau activé dans les options pour les développeurs de la TV :
 
 ```
 adb connect IP_DE_LA_TV:5555
-adb install -r app-debug.apk
+adb install -r younopub.apk
 ```
 
-Une APK compilée par GitHub est signée avec une clé différente à chaque fois : désinstallez l'ancienne version avant d'installer la nouvelle. L'historique et les chaînes suivies sont alors perdus. Compiler toujours sur le même ordinateur évite ce problème.
+## Mettre à jour
+
+L'application cherche une nouvelle version à l'ouverture, au plus toutes les 6 heures. Le bouton « Version », au bout des onglets, devient alors « Mettre à jour ». Il montre les nouveautés, télécharge la version et la remet à l'installateur d'Android, qui demande confirmation. L'historique, les chaînes suivies et les réglages sont conservés.
+
+Android refuse une mise à jour signée avec une autre clé que la version installée. Les versions installées avant la 1.1 sont dans ce cas : désinstallez-les une dernière fois, l'historique et les chaînes suivies seront perdus.
+
+## Publier une version
+
+Dans `version.json`, augmentez `versionCode` et `versionName`, écrivez les nouveautés dans `notes` et placez la version précédente en haut de `history`. Une fois ce changement sur `main`, l'action « APK » compile l'application et la met sur la branche `apk`, où les TV la trouvent.
+
+L'action signe l'APK avec le secret `RELEASE_KEYSTORE` du dépôt (Settings > Secrets and variables > Actions), le contenu en base64 de `release.jks`. Sans lui, rien n'est publié. Gardez une copie de cette clé : si elle est perdue, il faudra désinstaller l'application pour passer à une version signée avec une autre.
+
+## Compiler
+
+Avec Android Studio, ouvrez le dossier avec une version récente (compatible AGP 9.5), puis Build > Build APK. En ligne de commande, avec un JDK 21 et le SDK Android :
+
+```
+./gradlew assembleRelease
+```
+
+L'APK se trouve dans `app/build/outputs/apk/release/`. Sans `release.jks` à la racine, elle est signée avec la clé de débogage de votre ordinateur. L'action « APK » compile aussi chaque envoi de code ; l'APK est alors dans la page de l'exécution (onglet Actions).
 
 ## Télécommande
 
@@ -60,6 +69,9 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | `PlayerActivity.kt` | Lecture, avec repli automatique sur une autre source |
 | `MainActivity.kt` | Grille, onglets, menus |
 | `Store.kt` | Historique, chaînes suivies, réglages |
+| `Updater.kt` | Recherche, téléchargement et installation des mises à jour |
+| `UpdateActivity.kt` | Écran des nouveautés |
+| `tools/publish.sh` | Publication d'une version sur la branche `apk` |
 
 ## Limites et licence
 
