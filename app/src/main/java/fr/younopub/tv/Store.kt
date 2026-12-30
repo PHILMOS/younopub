@@ -48,6 +48,10 @@ object Store {
         get() = prefs.getInt("maxHeight", 1080)
         set(value) = prefs.edit().putInt("maxHeight", value).apply()
 
+    var skipSponsors: Boolean
+        get() = prefs.getBoolean("skipSponsors", true)
+        set(value) = prefs.edit().putBoolean("skipSponsors", value).apply()
+
     // Positions de lecture : url -> [position en ms, durée en ms]
 
     /** Gardées en mémoire : chaque carte affichée les consulte. */
