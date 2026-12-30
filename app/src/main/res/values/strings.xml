@@ -9,6 +9,9 @@
     <string name="tab_movies">Bandes-annonces</string>
     <string name="tab_live">Direct</string>
     <string name="quality">Qualité : %1$dp</string>
+    <string name="sponsors_skipped">Sponsors : passés</string>
+    <string name="sponsors_played">Sponsors : lus</string>
+    <string name="sponsor_skipped">Sponsor passé</string>
     <string name="empty_follows">Aucune chaîne suivie. Restez appuyé sur OK sur une vidéo pour suivre sa chaîne.</string>
     <string name="empty_history">Aucune vidéo regardée pour le moment.</string>
     <string name="empty_results">Aucun résultat.</string>

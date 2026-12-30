@@ -30,6 +30,8 @@
             android:textSize="16sp" />
 
         <TextView android:id="@+id/quality" style="@style/Tab" />
+
+        <TextView android:id="@+id/sponsors" style="@style/Tab" />
     </LinearLayout>
 
     <HorizontalScrollView
