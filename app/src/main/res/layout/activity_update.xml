@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="96dp"
+    android:paddingTop="40dp"
+    android:paddingEnd="96dp">
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text"
+        android:textSize="30sp" />
+
+    <TextView
+        android:id="@+id/install"
+        style="@style/Tab"
+        android:layout_marginTop="16dp"
+        android:text="@string/update_button"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="640dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:textColor="@color/text_dim"
+        android:textSize="16sp" />
+
+    <ScrollView
+        android:id="@+id/changes"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="24dp"
+        android:layout_marginBottom="24dp"
+        android:layout_weight="1"
+        android:background="@drawable/focusable"
+        android:fadeScrollbars="false"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/notes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingMultiplier="1.1"
+            android:textColor="@color/text"
+            android:textSize="18sp" />
+    </ScrollView>
+</LinearLayout>

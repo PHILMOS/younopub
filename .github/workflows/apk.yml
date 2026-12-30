@@ -2,13 +2,17 @@ name: APK
 
 on:
   push:
+    branches-ignore: [apk]
   workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # pour la branche apk
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -16,8 +20,28 @@ jobs:
           java-version: 21
           distribution: temurin
           cache: gradle
-      - run: ./gradlew assembleDebug --stacktrace
+      - name: Clé de signature
+        id: key
+        env:
+          KEY: ${{ secrets.RELEASE_KEYSTORE }}
+        run: |
+          if [ -n "$KEY" ]; then
+            printf '%s' "$KEY" | base64 --decode --ignore-garbage > release.jks
+            keytool -list -keystore release.jks -storepass younopub -alias younopub
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Le secret RELEASE_KEYSTORE manque : l'APK n'aura pas la signature fixe et ne sera pas publiée."
+          fi
+      - run: ./gradlew assembleRelease --stacktrace
       - uses: actions/upload-artifact@v7
         with:
           name: YouNoPub
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/release/*.apk
+      - name: Publier la mise à jour
+        if: github.ref == 'refs/heads/main' && steps.key.outputs.found == 'true'
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: tools/publish.sh app/build/outputs/apk/release/app-release.apk
