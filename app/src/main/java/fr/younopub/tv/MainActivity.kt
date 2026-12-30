@@ -274,6 +274,7 @@ class MainActivity : Activity() {
         version = menu.add(R.drawable.menu_version, null) {
             startActivity(Intent(this, UpdateActivity::class.java))
         }
+        menu.add(R.drawable.menu_quit, R.string.quit) { finishAndRemoveTask() }
 
         val first = if (Store.follows.isEmpty()) music else news
         first.performClick()

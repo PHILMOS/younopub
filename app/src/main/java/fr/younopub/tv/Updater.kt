@@ -47,7 +47,7 @@ object Updater {
     }
 
     private const val TAG = "YouNoPub"
-    private const val PERIOD_MS = 6 * 3_600_000L
+    private const val PERIOD_MS = 15 * 60_000L
 
     internal var base = "https://raw.githubusercontent.com/PHILMOS/younopub/apk"
 
@@ -73,7 +73,7 @@ object Updater {
 
     private fun changed() = listeners.toList().forEach { it() }
 
-    /** Ne redemande à GitHub que toutes les six heures, sauf avec [force]. */
+    /** Ne redemande à GitHub que tous les quarts d'heure, sauf avec [force]. */
     fun check(force: Boolean = false) {
         val now = SystemClock.elapsedRealtime()
         if (checking || (!force && checkedAt?.let { now - it < PERIOD_MS } == true)) return

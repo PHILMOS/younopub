@@ -36,6 +36,7 @@
     <string name="update_failed">L\'installation a échoué. %1$s</string>
     <string name="voice">Dicter</string>
     <string name="search_clear">Effacer</string>
+    <string name="quit">Quitter</string>
     <string name="settings">Réglages</string>
     <string name="setting_quality">Qualité maximale</string>
     <string name="setting_sponsors">Sponsors</string>
