@@ -9,6 +9,7 @@ Lecteur vidéo pour Android TV, pour un usage personnel. Il lit les vidéos YouT
 - Mises à jour depuis l'application
 - Chaînes suivies, enregistrées sur l'appareil
 - Historique et reprise de lecture
+- Saut automatique des passages sponsorisés signalés par la communauté [SponsorBlock](https://sponsor.ajay.app), désactivable avec le bouton « Sponsors »
 - Qualité maximale réglable de 480p à 2160p, selon ce que la TV sait décoder
 
 ## Installer sur la TV
@@ -53,6 +54,8 @@ L'APK se trouve dans `app/build/outputs/apk/release/`. Sans `release.jks` à la 
 | Gauche / droite pendant la lecture | Reculer / avancer de 10 s |
 | Retour | Masquer les commandes, puis revenir à l'écran précédent |
 
+Un passage sponsorisé n'est sauté qu'une fois : revenez en arrière pour le regarder.
+
 ## Quand la lecture ne marche plus
 
 YouTube change souvent son fonctionnement. Dans `app/build.gradle.kts`, remplacez `extractorVersion` par la [dernière version de NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor/releases), puis recompilez.
@@ -66,6 +69,7 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | `Http.kt` | Client HTTP utilisé par NewPipeExtractor |
 | `Feed.kt` | Recherche, sélections, chaînes, listes locales |
 | `Streams.kt` | Choix des pistes et requêtes vers les serveurs vidéo |
+| `Sponsors.kt` | Passages sponsorisés à sauter |
 | `PlayerActivity.kt` | Lecture, avec repli automatique sur une autre source |
 | `MainActivity.kt` | Grille, onglets, menus |
 | `Store.kt` | Historique, chaînes suivies, réglages |
@@ -76,5 +80,7 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 ## Limites et licence
 
 Contourner les publicités est contraire aux conditions d'utilisation de YouTube. Ce projet n'est pas lié à YouTube ni à Google et ne peut pas être publié sur le Play Store.
+
+Les passages sponsorisés viennent de [SponsorBlock](https://sponsor.ajay.app), dont les données sont sous licence [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). L'application n'envoie à ce service que le début d'une empreinte de l'identifiant de la vidéo.
 
 Le code de ce dépôt est sous licence MIT (voir `LICENSE`). L'application compilée inclut NewPipeExtractor, sous licence GPL v3 : si vous distribuez l'APK, faites-le selon les termes de la GPL v3, code source compris.

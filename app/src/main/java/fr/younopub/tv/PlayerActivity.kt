@@ -4,11 +4,14 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
+import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -34,6 +37,16 @@ class PlayerActivity : Activity() {
     private var sources: List<() -> MediaSource> = emptyList()
     private var sourceIndex = 0
     private var generation = 0
+
+    /** Passages sponsorisés pas encore sautés. */
+    private val sponsors = ArrayList<Segment>()
+    private val handler = Handler(Looper.getMainLooper())
+    private val sponsorCheck = object : Runnable {
+        override fun run() {
+            skipSponsor()
+            if (sponsors.isNotEmpty()) handler.postDelayed(this, SPONSOR_CHECK_MS)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +74,7 @@ class PlayerActivity : Activity() {
     override fun onStop() {
         super.onStop()
         generation++
+        handler.removeCallbacks(sponsorCheck)
         saveProgress()
         player?.release()
         player = null
@@ -88,6 +102,7 @@ class PlayerActivity : Activity() {
         val request = ++generation
         loading.visibility = View.VISIBLE
         error.visibility = View.GONE
+        loadSponsors(request)
         // Les adresses des flux expirent : on les redemande à chaque ouverture.
         Tasks.run({
             Streams.candidates(StreamInfo.getInfo(ServiceList.YouTube, item.url), Store.maxHeight)
@@ -108,6 +123,30 @@ class PlayerActivity : Activity() {
                 showError(it.message ?: it.javaClass.simpleName)
             }
         }
+    }
+
+    /** En parallèle de la vidéo : une panne de SponsorBlock ne doit ni la retarder ni la bloquer. */
+    private fun loadSponsors(request: Int) {
+        sponsors.clear()
+        if (item.isLive || !Store.skipSponsors) return
+        Tasks.run({ Sponsors.fetch(item.url) }) { result ->
+            if (request != generation || isDestroyed) return@run
+            result.onSuccess {
+                sponsors += it
+                handler.post(sponsorCheck)
+            }.onFailure { Log.w(TAG, "Sponsors inconnus : ${item.url}", it) }
+        }
+    }
+
+    private fun skipSponsor() {
+        val current = player ?: return
+        if (!current.isPlaying || current.duration <= 0) return
+        val position = current.currentPosition
+        val segment = sponsors.firstOrNull { position >= it.startMs && position < it.endMs } ?: return
+        // Sauté une seule fois : revenir en arrière permet de regarder le passage.
+        sponsors -= segment
+        current.seekTo(segment.endMs.coerceAtMost(current.duration))
+        Toast.makeText(this, R.string.sponsor_skipped, Toast.LENGTH_SHORT).show()
     }
 
     private fun play() {
@@ -177,6 +216,7 @@ class PlayerActivity : Activity() {
     companion object {
         private const val TAG = "YouNoPub"
         private const val EXTRA_ITEM = "item"
+        private const val SPONSOR_CHECK_MS = 250L
 
         fun start(context: Context, item: Item) {
             context.startActivity(

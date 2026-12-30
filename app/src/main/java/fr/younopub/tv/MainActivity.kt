@@ -54,6 +54,7 @@ class MainActivity : Activity() {
 
         setUpSearch()
         setUpQuality()
+        setUpSponsors()
         setUpTabs()
         setUpGrid()
 
@@ -112,6 +113,18 @@ class MainActivity : Activity() {
         quality.setOnClickListener {
             val all = Store.QUALITIES
             Store.maxHeight = all[(all.indexOf(Store.maxHeight) + 1) % all.size]
+            refresh()
+        }
+    }
+
+    private fun setUpSponsors() {
+        val sponsors = findViewById<TextView>(R.id.sponsors)
+        fun refresh() {
+            sponsors.setText(if (Store.skipSponsors) R.string.sponsors_skipped else R.string.sponsors_played)
+        }
+        refresh()
+        sponsors.setOnClickListener {
+            Store.skipSponsors = !Store.skipSponsors
             refresh()
         }
     }
