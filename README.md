@@ -28,7 +28,7 @@ adb install -r younopub.apk
 
 ## Mettre à jour
 
-L'application cherche une nouvelle version à l'ouverture, au plus toutes les 6 heures. Le bouton « Version », au bout des onglets, devient alors « Mettre à jour ». Il montre les nouveautés, télécharge la version et la remet à l'installateur d'Android, qui demande confirmation. L'historique, les chaînes suivies et les réglages sont conservés.
+L'application cherche une nouvelle version à l'ouverture, au plus toutes les 6 heures. « Version », en bas du menu, devient alors « Mettre à jour » et passe en jaune. Son écran montre les nouveautés, télécharge la version et la remet à l'installateur d'Android, qui demande confirmation. L'historique, les chaînes suivies et les réglages sont conservés.
 
 Android refuse une mise à jour signée avec une autre clé que la version installée. Les versions installées avant la 1.1 sont dans ce cas : désinstallez-les une dernière fois, l'historique et les chaînes suivies seront perdus.
 
@@ -55,7 +55,8 @@ L'APK se trouve dans `app/build/outputs/apk/release/`. Sans `release.jks` à la 
 | OK | Lire la vidéo ou ouvrir la chaîne |
 | OK maintenu | Menu : suivre la chaîne, regarder plus tard, lire depuis le début, retirer de l'historique |
 | Gauche / droite pendant la lecture | Reculer / avancer de 10 s |
-| Retour | Masquer les commandes, puis revenir à l'écran précédent |
+| Gauche au bord de la grille | Ouvrir le menu |
+| Retour | Masquer les commandes, revenir à l'écran précédent, puis ouvrir le menu ; dans le menu, quitter |
 
 Un passage n'est sauté qu'une fois : revenez en arrière pour le regarder. Le bouton « Réglages » choisit les passages à sauter et désactive la lecture enchaînée, qui s'arrête aussi après cinq vidéos sans toucher à la télécommande.
 
@@ -75,6 +76,7 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | `Sponsors.kt` | Passages à sauter |
 | `PlayerActivity.kt` | Lecture, avec repli automatique sur une autre source |
 | `MainActivity.kt` | Grille, onglets, recherche, menus, réglages |
+| `SideMenu.kt` | Menu à gauche |
 | `Cards.kt` | Contenu d'une carte |
 | `Store.kt` | Historique, listes, réglages |
 | `Updater.kt` | Recherche, téléchargement et installation des mises à jour |

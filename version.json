@@ -1,8 +1,13 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "notes": "• Nouveautés : les dernières vidéos de toutes vos chaînes suivies, dans le premier onglet.\n• À la fin d'une vidéo, la suivante se lance après quelques secondes, ou choisissez-en une autre.\n• Sous-titres : bouton CC pendant la lecture.\n• Recherche : vos dernières recherches, des suggestions pendant la frappe et la dictée si la TV la propose.\n• Playlists : bouton « Playlists » sur la page d'une chaîne. « À regarder » garde des vidéos pour plus tard : restez appuyé sur OK.\n• Les intros, les génériques et les « abonnez-vous » sont sautés aussi. Tout se règle avec le bouton « Réglages ».",
+  "versionCode": 4,
+  "versionName": "1.3",
+  "notes": "• Le menu est maintenant à gauche, comme dans YouTube. Il s'ouvre quand on va vers la gauche ou avec Retour.\n• La recherche, les réglages et les mises à jour y sont aussi. L'icône du bas devient jaune quand une nouvelle version est disponible.",
   "history": [
+    {
+      "versionCode": 3,
+      "versionName": "1.2",
+      "notes": "• Nouveautés : les dernières vidéos de toutes vos chaînes suivies, dans le premier onglet.\n• À la fin d'une vidéo, la suivante se lance après quelques secondes, ou choisissez-en une autre.\n• Sous-titres : bouton CC pendant la lecture.\n• Recherche : vos dernières recherches, des suggestions pendant la frappe et la dictée si la TV la propose.\n• Playlists : bouton « Playlists » sur la page d'une chaîne. « À regarder » garde des vidéos pour plus tard : restez appuyé sur OK.\n• Les intros, les génériques et les « abonnez-vous » sont sautés aussi. Tout se règle avec le bouton « Réglages »."
+    },
     {
       "versionCode": 2,
       "versionName": "1.1",
