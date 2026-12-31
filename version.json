@@ -1,8 +1,13 @@
 {
-  "versionCode": 11,
-  "versionName": "1.9",
-  "notes": "• Votre téléphone devient une télécommande : pendant une vidéo, la page « Téléphone » permet la pause, l'avance, le choix d'un chapitre et la vidéo suivante.\n• File d'attente : « À la suite », sous un résultat de recherche du téléphone, lit la vidéo après celle en cours.",
+  "versionCode": 12,
+  "versionName": "1.9.1",
+  "notes": "• Mise à jour du composant qui lit YouTube, pour que la lecture continue de fonctionner.",
   "history": [
+    {
+      "versionCode": 11,
+      "versionName": "1.9",
+      "notes": "• Votre téléphone devient une télécommande : pendant une vidéo, la page « Téléphone » permet la pause, l'avance, le choix d'un chapitre et la vidéo suivante.\n• File d'attente : « À la suite », sous un résultat de recherche du téléphone, lit la vidéo après celle en cours."
+    },
     {
       "versionCode": 10,
       "versionName": "1.8",
