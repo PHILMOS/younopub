@@ -430,6 +430,8 @@ class PlayerActivity : Activity() {
         val marks = JSONArray()
         chapters.forEach { marks.put(JSONObject().put("title", it.title).put("at", it.startTimeSeconds * 1000L)) }
         return JSONObject()
+            .put("url", item.url)
+            .put("favorite", Store.isFavorite(item.url))
             .put("title", item.title)
             .put("author", item.author)
             .put("live", item.isLive)
@@ -465,6 +467,12 @@ class PlayerActivity : Activity() {
             }
             "next" -> open(suggestions().firstOrNull() ?: return false)
             "pick" -> open(upcoming().firstOrNull { it.url == value } ?: return false)
+            // L'adresse évite de toucher à la vidéo suivante si elle vient de commencer.
+            "favorite", "unfavorite" -> {
+                if (value != item.url || item.title.isEmpty()) return false
+                if (Store.isFavorite(value) != (name == "favorite")) Store.toggleFavorite(item)
+                refreshButtons()
+            }
             "remove" -> changeQueue(queue.filter { it.url != value })
             else -> return false
         }

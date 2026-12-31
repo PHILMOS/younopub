@@ -49,6 +49,10 @@
   #remote button { background: #26313a; padding: 11px 8px; }
   #remote button.main { background: var(--accent); }
   #remote .name { font-weight: 600; line-height: 1.3; }
+  #remote .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  #favorite { flex: none; line-height: 0; }
+  #favorite path { fill: none; stroke: var(--text); stroke-width: 2; }
+  #favorite[aria-pressed=true] path { fill: #fb4d6d; stroke: #fb4d6d; }
   #remote .keys { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; margin-top: 12px; }
   #remote .keys + button { width: 100%; margin-top: 8px; }
   #remote .times { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
@@ -73,8 +77,15 @@
 <p class="dim" id="profile"></p>
 
 <section id="remote" aria-label="Télécommande" hidden>
-  <div class="name" id="title"></div>
-  <div class="dim" id="author"></div>
+  <div class="head">
+    <div>
+      <div class="name" id="title"></div>
+      <div class="dim" id="author"></div>
+    </div>
+    <button id="favorite" aria-label="Favori">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 20.3 10.6 19C5.6 14.5 3 12 3 8.5A4.5 4.5 0 0 1 7.5 4c1.7 0 3.4.9 4.5 2.3C13.1 4.9 14.8 4 16.5 4A4.5 4.5 0 0 1 21 8.5c0 3.5-2.6 6-7.6 10.5z"/></svg>
+    </button>
+  </div>
   <div id="timeline">
     <input type="range" id="position" min="0" step="1000" aria-label="Position dans la vidéo">
     <div class="times dim"><span id="elapsed"></span><span id="total"></span></div>
@@ -266,6 +277,9 @@ function show(state) {
   if (!on) return;
   $('title').textContent = state.title || 'Chargement…';
   $('author').textContent = state.author;
+  $('favorite').hidden = !state.title;
+  $('favorite').setAttribute('aria-pressed', state.favorite);
+  $('favorite').onclick = () => control((state.favorite ? 'unfavorite ' : 'favorite ') + state.url);
   const timed = state.duration > 0 && !state.live && !state.ended;
   $('timeline').hidden = $('back').hidden = $('forward').hidden = !timed;
   if (!dragging) {
