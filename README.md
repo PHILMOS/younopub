@@ -28,7 +28,7 @@ adb install -r younopub.apk
 
 ## Mettre à jour
 
-L'application cherche une nouvelle version à l'ouverture, au plus toutes les 6 heures. « Version », en bas du menu, devient alors « Mettre à jour » et passe en jaune. Son écran montre les nouveautés, télécharge la version et la remet à l'installateur d'Android, qui demande confirmation. L'historique, les chaînes suivies et les réglages sont conservés.
+L'application cherche une nouvelle version à chaque ouverture, au plus tous les quarts d'heure. « Version », en bas du menu, devient alors « Mettre à jour » et passe en jaune. Son écran montre les nouveautés, télécharge la version et la remet à l'installateur d'Android, qui demande confirmation. L'historique, les chaînes suivies et les réglages sont conservés.
 
 Android refuse une mise à jour signée avec une autre clé que la version installée. Les versions installées avant la 1.1 sont dans ce cas : désinstallez-les une dernière fois, l'historique et les chaînes suivies seront perdus.
 
