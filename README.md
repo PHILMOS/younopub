@@ -97,7 +97,7 @@ Un passage n'est sauté qu'une fois : revenez en arrière pour le regarder. Le b
 
 YouTube change souvent son fonctionnement. Le composant qui le suit est [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor/releases). Chaque jour, l'action « Extracteur » cherche sa dernière version, compile l'application avec elle et ouvre une pull request. Fusionnez-la pour publier la mise à jour, ou fermez-la pour ignorer cette version. Pour chercher tout de suite : onglet Actions > Extracteur > Run workflow.
 
-L'action a besoin d'un réglage du dépôt : Settings > Actions > General > « Allow GitHub Actions to create and approve pull requests ».
+Pour que la pull request s'ouvre toute seule, activez Settings > Actions > General > « Allow GitHub Actions to create and approve pull requests ». Sinon, l'action ouvre un ticket avec un lien pour la créer.
 
 Pour le faire à la main, changez `extractorVersion` dans `app/build.gradle.kts`, puis augmentez la version dans `version.json`.
 

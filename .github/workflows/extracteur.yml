@@ -18,7 +18,7 @@ jobs:
     permissions:
       actions: write # pour rester actif
       contents: write # pour la branche extracteur/…
-      issues: write # pour l'assignation
+      issues: write # pour l'assignation, et le ticket si la pull request est refusée
       pull-requests: write
     env:
       GH_REPO: ${{ github.repository }}
