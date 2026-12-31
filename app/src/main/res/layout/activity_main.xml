@@ -29,6 +29,7 @@
                 android:hint="@string/search_hint"
                 android:imeOptions="actionSearch|flagNoExtractUi"
                 android:inputType="text"
+                android:nextFocusLeft="@id/menu_search"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:textColor="@color/text"

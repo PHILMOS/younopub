@@ -69,12 +69,23 @@ class SideMenu(context: Context, attrs: AttributeSet?) : ScrollView(context, att
 
     val isFocusInside get() = items.hasFocus()
 
-    /** Depuis l'extérieur, les flèches ne mènent qu'à l'entrée choisie, pas à la plus proche. */
+    /**
+     * Depuis l'extérieur, les flèches ne mènent qu'à l'entrée choisie, pas à la plus proche. Et seulement vers la
+     * gauche : même fermé, les entrées s'étendent sous le contenu, et « haut » s'y arrêterait avant la recherche.
+     */
     override fun addFocusables(views: ArrayList<View>, direction: Int, focusableMode: Int) {
         val target = selected
-        if (target == null || items.hasFocus()) super.addFocusables(views, direction, focusableMode)
-        else views.add(target)
+        when {
+            target == null || items.hasFocus() -> super.addFocusables(views, direction, focusableMode)
+            direction != FOCUS_UP && direction != FOCUS_DOWN && direction != FOCUS_RIGHT -> views.add(target)
+        }
     }
+
+    /** Où mène « droite » quand Android ne trouve rien. */
+    var exit: View? = null
+
+    override fun focusSearch(focused: View?, direction: Int): View? =
+        super.focusSearch(focused, direction) ?: exit?.takeIf { direction == FOCUS_RIGHT && it.isShown }
 
     private fun inflate(layout: Int) =
         LayoutInflater.from(context).inflate(layout, items, false) as TextView
