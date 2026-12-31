@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.text.Editable
@@ -40,6 +41,10 @@ class MainActivity : Activity() {
     private lateinit var newsItem: View
     private lateinit var musicItem: View
     private lateinit var menu: SideMenu
+
+    /** Seulement sur un téléphone, comme [dataFiles]. */
+    private var touchMenu: TouchMenu? = null
+    private var dataFiles: DataFiles? = null
     private lateinit var searchBar: View
     private lateinit var playlists: View
 
@@ -65,6 +70,9 @@ class MainActivity : Activity() {
     private var next: Page? = null
     private var loading = false
 
+    /** Sur un téléphone seulement. */
+    private var columns = 1
+
     /** Incrémenté à chaque changement d'écran : écarte les réponses arrivées trop tard. */
     private var generation = 0
     private var suggestionRequest = 0
@@ -75,7 +83,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        setScreen(R.layout.activity_main, R.layout.activity_main_touch)
         search = findViewById(R.id.search)
         title = findViewById(R.id.title)
         grid = findViewById(R.id.grid)
@@ -83,6 +91,10 @@ class MainActivity : Activity() {
         progress = findViewById(R.id.progress)
         menu = findViewById(R.id.menu)
         searchBar = findViewById(R.id.search_bar)
+        if (isTouch) {
+            touchMenu = TouchMenu(findViewById(android.R.id.content), menu)
+            dataFiles = DataFiles(this)
+        }
 
         setUpSearch()
         setUpSuggestions()
@@ -101,6 +113,21 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         WatchNext.chosen(intent)?.let { PlayerActivity.start(this, it) }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        fitColumns()
+    }
+
+    /** Une colonne sur un téléphone à la verticale, davantage à l'horizontale ou sur une tablette. */
+    private fun fitColumns() {
+        if (!isTouch) return
+        val first = grid.firstVisiblePosition
+        columns = (resources.configuration.screenWidthDp / 280).coerceAtLeast(1)
+        grid.numColumns = columns
+        adapter.notifyDataSetChanged()
+        grid.setSelection(first)
     }
 
     override fun onStart() {
@@ -146,9 +173,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (back.isNotEmpty()) {
+        if (touchMenu?.isOpen == true) {
+            touchMenu?.close()
+        } else if (back.isNotEmpty()) {
             show(back.removeAt(back.lastIndex))
-        } else if (!menu.isFocusInside) {
+        } else if (!isTouch && !menu.isFocusInside) {
             menu.focus()
         } else {
             @Suppress("DEPRECATION")
@@ -163,11 +192,16 @@ class MainActivity : Activity() {
             val submitted = action == EditorInfo.IME_ACTION_SEARCH || event != null
             val query = search.text.toString().trim()
             if (!submitted || query.isEmpty()) return@setOnEditorActionListener false
-            val ime = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            ime.hideSoftInputFromWindow(search.windowToken, 0)
+            hideKeyboard()
             searchFor(query)
             true
         }
+    }
+
+    private val keyboard get() = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+
+    private fun hideKeyboard() {
+        keyboard.hideSoftInputFromWindow(search.windowToken, 0)
     }
 
     /** Dernières recherches, puis suggestions de YouTube pendant la frappe. Visibles tant que la recherche a le focus. */
@@ -241,7 +275,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != VOICE || resultCode != RESULT_OK) return
+        if (resultCode != RESULT_OK) return
+        if (requestCode != VOICE) {
+            data?.data?.let { dataFiles?.onResult(requestCode, it) }
+            return
+        }
         data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { searchFor(it) }
     }
 
@@ -251,6 +289,7 @@ class MainActivity : Activity() {
         Store.addSearch(query)
         search.setText(query)
         search.setSelection(query.length)
+        if (isTouch) hideKeyboard()
         // Le focus attend les résultats sur la recherche, sans les suggestions.
         search.requestFocus()
         hideSuggestions()
@@ -353,8 +392,8 @@ class MainActivity : Activity() {
         val searchItem = menu.add(R.drawable.menu_search, R.string.tab_search) { openSearch() }
         searchItem.id = R.id.menu_search
         newsItem = addTab(R.drawable.menu_news, R.string.tab_news) { news() }
-        addTab(R.drawable.menu_channels, R.string.tab_follows) { follows() }
-        addTab(R.drawable.menu_later, R.string.tab_later) {
+        val followsItem = addTab(R.drawable.menu_channels, R.string.tab_follows) { follows() }
+        val laterItem = addTab(R.drawable.menu_later, R.string.tab_later) {
             local(R.string.tab_later, R.string.empty_later, isQueue = true) { Store.later }
         }
         addTab(R.drawable.menu_history, R.string.tab_history) {
@@ -367,14 +406,27 @@ class MainActivity : Activity() {
         }
         addTab(R.drawable.menu_live, R.string.tab_live) { kiosk(R.string.tab_live, "live") }
         menu.addSpace()
-        menu.add(R.drawable.menu_phone, R.string.phone) { startActivity(Intent(this, PhoneActivity::class.java)) }
+        val files = dataFiles
+        if (files == null) {
+            menu.add(R.drawable.menu_phone, R.string.phone) { startActivity(Intent(this, PhoneActivity::class.java)) }
+        } else {
+            menu.add(R.drawable.menu_data, R.string.data) { files.showMenu() }
+        }
         menu.add(R.drawable.menu_settings, R.string.settings) { showSettings() }
         version = menu.add(R.drawable.menu_version, null) {
             startActivity(Intent(this, UpdateActivity::class.java))
         }
-        menu.add(R.drawable.menu_quit, R.string.quit) { finishAndRemoveTask() }
+        // Un téléphone se quitte par son bouton d'accueil.
+        if (!isTouch) menu.add(R.drawable.menu_quit, R.string.quit) { finishAndRemoveTask() }
+        touchMenu?.apply {
+            addShortcut(R.drawable.menu_news, R.string.tab_news, newsItem)
+            addShortcut(R.drawable.menu_search, R.string.tab_search, searchItem)
+            addShortcut(R.drawable.menu_channels, R.string.tab_follows, followsItem)
+            addShortcut(R.drawable.menu_later, R.string.tab_later, laterItem)
+        }
 
         goHome()
+        if (isTouch) return
         // Une fois la fenêtre prête, sinon le focus est refusé.
         menu.post { if (!grid.hasFocus()) menu.focus() }
     }
@@ -419,6 +471,7 @@ class MainActivity : Activity() {
         )
         search.text.clear()
         search.requestFocus()
+        if (isTouch) search.post { keyboard.showSoftInput(search, 0) }
     }
 
     private fun addButton(row: LinearLayout, action: () -> Unit): TextView {
@@ -436,6 +489,7 @@ class MainActivity : Activity() {
 
     private fun setUpGrid() {
         grid.adapter = adapter
+        fitColumns()
         grid.setOnItemClickListener { _, _, position, _ -> select(position) }
         playlists = findViewById(R.id.playlists)
         playlists.setOnClickListener { screen?.channel?.let { open(playlistsOf(it)) } }
@@ -490,6 +544,11 @@ class MainActivity : Activity() {
         val request = ++generation
         title.text = target.title
         searchBar.visibility = if (target.isSearch) View.VISIBLE else View.GONE
+        if (isTouch && !target.isSearch) {
+            // Au toucher, le focus ne passe pas à autre chose en quittant la recherche.
+            hideSuggestions()
+            hideKeyboard()
+        }
         playlists.visibility = if (target.channel == null) View.GONE else View.VISIBLE
         adapter.replace(emptyList())
         message.visibility = View.GONE
@@ -611,10 +670,25 @@ class MainActivity : Activity() {
         override fun getItem(position: Int) = items[position]
         override fun getItemId(position: Int) = position.toLong()
 
+        /** Une chaîne tient sur une ligne, sauf à côté de vidéos : les cartes d'une rangée ont la même hauteur. */
+        override fun getItemViewType(position: Int) =
+            if (isTouch && columns == 1 && items[position].isChannel) 1 else 0
+
+        override fun getViewTypeCount() = 2
+
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = convertView
-                ?: LayoutInflater.from(parent.context).inflate(R.layout.item_card, parent, false)
-            bindCard(view, items[position])
+            val layout = when {
+                !isTouch -> R.layout.item_card
+                getItemViewType(position) == 1 -> R.layout.item_channel_touch
+                else -> R.layout.item_card_touch
+            }
+            val view = convertView ?: LayoutInflater.from(parent.context).inflate(layout, parent, false)
+            val item = items[position]
+            bindCard(view, item)
+            view.findViewById<View>(R.id.more)?.apply {
+                visibility = if (item.authorUrl.isEmpty() && !item.isVideo) View.GONE else View.VISIBLE
+                setOnClickListener { showMenu(item) }
+            }
             return view
         }
     }

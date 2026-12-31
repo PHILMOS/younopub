@@ -1,8 +1,13 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "notes": "• « Téléphone », dans le menu : visez le code affiché pour chercher une vidéo sur votre téléphone et la lancer sur la TV.\n• Sur la même page, importez vos abonnements YouTube, et sauvegardez ou restaurez toutes vos données.\n• Profils : un historique, des chaînes et des réglages pour chacun. L'entrée est en haut du menu.\n• Pendant la lecture, les boutons « Chapitres » et « Vitesse » sont en haut à droite.\n• Les vidéos commencées sont proposées sur l'accueil de la TV, si elle l'accepte.",
+  "versionCode": 8,
+  "versionName": "1.7",
+  "notes": "• YouNoPub s'adapte aux téléphones et tablettes Android, avec le même fichier que pour la TV. Sur la TV, rien ne change.\n• Sur un téléphone : affichage vertical, menu et raccourcis à toucher, plein écran en tournant l'appareil.\n• Pendant la lecture, deux appuis à gauche ou à droite de la vidéo reculent ou avancent de 10 s.",
   "history": [
+    {
+      "versionCode": 7,
+      "versionName": "1.6",
+      "notes": "• « Téléphone », dans le menu : visez le code affiché pour chercher une vidéo sur votre téléphone et la lancer sur la TV.\n• Sur la même page, importez vos abonnements YouTube, et sauvegardez ou restaurez toutes vos données.\n• Profils : un historique, des chaînes et des réglages pour chacun. L'entrée est en haut du menu.\n• Pendant la lecture, les boutons « Chapitres » et « Vitesse » sont en haut à droite.\n• Les vidéos commencées sont proposées sur l'accueil de la TV, si elle l'accepte."
+    },
     {
       "versionCode": 6,
       "versionName": "1.5",

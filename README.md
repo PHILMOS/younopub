@@ -1,6 +1,6 @@
 # YouNoPub
 
-Lecteur vidéo pour Android TV, pour un usage personnel. Il lit les vidéos YouTube sans publicité et sans compte Google.
+Lecteur vidéo pour Android TV, téléphones et tablettes Android, pour un usage personnel. Il lit les vidéos YouTube sans publicité et sans compte Google.
 
 ## Fonctions
 
@@ -30,7 +30,16 @@ adb connect IP_DE_LA_TV:5555
 adb install -r younopub.apk
 ```
 
-## Depuis un téléphone
+## Installer sur un téléphone Android
+
+C'est la même application : elle choisit son affichage selon l'appareil. Ouvrez `github.com/philmos/younopub/raw/apk/younopub.apk` dans le navigateur du téléphone, puis autorisez-le à installer des applications inconnues. Il faut Android 6 ou plus.
+
+- Les trois points d'une vidéo remplacent l'appui long sur OK.
+- Tournez le téléphone, ou touchez le bouton plein écran, pour voir la vidéo en grand.
+- Deux appuis à gauche ou à droite de la vidéo reculent ou avancent de 10 s ; au milieu, ils mettent en pause.
+- « Importer et sauvegarder », dans le menu, lit l'export de Google Takeout et les sauvegardes, y compris celles faites depuis la TV.
+
+## Piloter la TV depuis un téléphone
 
 « Téléphone », dans le menu, affiche un QR code. Il ouvre une page servie par la TV, sur le même réseau :
 
@@ -97,6 +106,10 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | `PlayerActivity.kt` | Lecture, avec repli automatique sur une autre source |
 | `MainActivity.kt` | Grille, onglets, recherche, menus, réglages |
 | `SideMenu.kt` | Menu à gauche |
+| `Touch.kt` | Choix entre l'interface de la TV et celle du téléphone |
+| `TouchMenu.kt` | Tiroir du menu et barre du bas, sur un téléphone |
+| `TouchPlayer.kt` | Rotation, gestes et suite sous la vidéo, sur un téléphone |
+| `DataFiles.kt` | Import et sauvegarde avec les fichiers du téléphone |
 | `Cards.kt` | Contenu d'une carte |
 | `Store.kt` | Profils, historique, listes, réglages |
 | `Backup.kt` | Fichier de sauvegarde |

@@ -58,6 +58,8 @@ object Phone : Application.ActivityLifecycleCallbacks {
         .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
 
     private fun open() {
+        // Cette page pilote une TV.
+        if (context.isTouch) return
         val new = Server(::answer)
         server = new
         Tasks.run({ new.open() }) { result ->
@@ -196,7 +198,7 @@ object Phone : Application.ActivityLifecycleCallbacks {
     }
 
     /** Les autres écrans se mettent à jour quand on y revient. */
-    private fun changed() {
+    fun changed() {
         changes++
         WatchNext.sync(context)
         (current as? MainActivity)?.refresh()

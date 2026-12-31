@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="menu_open">280dp</dimen>
+    <dimen name="menu_item">48dp</dimen>
+    <dimen name="page_side">20dp</dimen>
+    <dimen name="page_top">24dp</dimen>
+</resources>
