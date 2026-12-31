@@ -4,6 +4,7 @@
     <string name="empty_follows">Aucune chaîne suivie. Touchez les trois points d\'une vidéo pour suivre sa chaîne, ou importez vos abonnements avec « Importer et sauvegarder », dans le menu.</string>
     <string name="empty_news">Aucune vidéo. Suivez des chaînes pour voir ici ce qu\'elles publient : touchez les trois points d\'une vidéo, ou importez vos abonnements avec « Importer et sauvegarder », dans le menu.</string>
     <string name="empty_later">Aucune vidéo de côté. Touchez les trois points d\'une vidéo pour la garder ici, ou importez « À regarder plus tard » de YouTube avec « Importer et sauvegarder », dans le menu.</string>
+    <string name="empty_favorites">Aucun favori. Touchez le cœur sous une vidéo, ou les trois points de sa vignette.</string>
     <string name="empty_my_playlists">Aucune playlist. Importez celles de votre compte YouTube avec « Importer et sauvegarder », dans le menu.</string>
     <string name="empty_search">Cherchez une vidéo, une chaîne ou une playlist.</string>
     <string name="error">Échec : %1$s\n\nTouchez de nouveau l\'onglet pour réessayer.</string>

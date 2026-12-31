@@ -38,6 +38,18 @@
             android:textColor="@color/text"
             android:textSize="12sp" />
 
+        <ImageView
+            android:id="@+id/heart"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="6dp"
+            android:background="@drawable/heart_badge"
+            android:contentDescription="@string/favorite"
+            android:padding="5dp"
+            android:src="@drawable/heart"
+            android:visibility="gone" />
+
         <ProgressBar
             android:id="@+id/watched"
             style="@android:style/Widget.Material.ProgressBar.Horizontal"

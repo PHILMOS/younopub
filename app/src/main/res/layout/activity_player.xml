@@ -34,6 +34,11 @@
             android:textColor="@color/text"
             android:textSize="20sp" />
 
+        <ImageView
+            android:id="@+id/favorite"
+            style="@style/Tab"
+            android:src="@drawable/heart_button" />
+
         <TextView
             android:id="@+id/chapters"
             style="@style/Tab"

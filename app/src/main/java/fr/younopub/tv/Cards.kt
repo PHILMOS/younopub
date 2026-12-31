@@ -24,7 +24,7 @@ fun bindCard(view: View, card: Item) {
         else -> listOf(item.author, age(item.publishedMs)).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
-    // Une chaîne sur une ligne n'a ni durée ni progression.
+    // Une chaîne sur une ligne n'a ni durée, ni cœur, ni progression.
     val badge = view.findViewById<TextView>(R.id.badge) ?: return
     badge.text = when {
         item.isPlaylist && item.count > 0 -> count(view, item.count)
@@ -34,6 +34,9 @@ fun bindCard(view: View, card: Item) {
         else -> ""
     }
     badge.visibility = if (badge.text.isEmpty()) View.GONE else View.VISIBLE
+
+    view.findViewById<View>(R.id.heart).visibility =
+        if (item.isVideo && Store.isFavorite(item.url)) View.VISIBLE else View.GONE
 
     val percent = if (item.isVideo) Store.percent(item.url) else 0
     val watched = view.findViewById<ProgressBar>(R.id.watched)

@@ -26,7 +26,7 @@ class Backup(val maxHeight: Int, val current: Int, val profiles: List<Entry>) {
 
     companion object {
         private const val FORMAT = 1
-        private val LISTS = setOf("history", "follows", "later")
+        private val LISTS = setOf("history", "follows", "later", "favorites")
         private val FLAGS = Skip.entries.map { it.key } + "autoplay"
         private val KEYS = LISTS + FLAGS + setOf("searches", "progress", "subtitles", "playlists")
 

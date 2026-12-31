@@ -1,8 +1,13 @@
 {
-  "versionCode": 12,
-  "versionName": "1.9.1",
-  "notes": "• Mise à jour du composant qui lit YouTube, pour que la lecture continue de fonctionner.",
+  "versionCode": 13,
+  "versionName": "1.10",
+  "notes": "• Favoris : le cœur, en haut à droite pendant une vidéo, la garde dans « Favoris », dans le menu. Il est aussi proposé en restant appuyé sur OK sur une vidéo.\n• Sur un téléphone, le cœur est sous la vidéo.\n• Vos favoris sont propres à chaque profil et font partie de la sauvegarde.",
   "history": [
+    {
+      "versionCode": 12,
+      "versionName": "1.9.1",
+      "notes": "• Mise à jour du composant qui lit YouTube, pour que la lecture continue de fonctionner."
+    },
     {
       "versionCode": 11,
       "versionName": "1.9",
