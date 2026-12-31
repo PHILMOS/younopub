@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>YouNoPub sur la TV</title>
+<style>
+  :root { --bg: #101418; --card: #1c2329; --accent: #2dd4bf; --text: #f1f5f9; --dim: #a3b1bf; --error: #fca5a5; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; max-width: 640px; background: var(--bg); color: var(--text);
+    font: 17px/1.45 -apple-system, system-ui, sans-serif;
+    padding: 20px 16px calc(96px + env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 19px; margin: 36px 0 8px; }
+  p { margin: 8px 0; }
+  .dim { color: var(--dim); font-size: 15px; }
+  form { display: flex; gap: 8px; margin-top: 16px; }
+  /* 16 px au moins, sinon l'iPhone agrandit la page quand on écrit. */
+  input[type=text] {
+    flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--card);
+    border: 1px solid #35404a; border-radius: 10px; padding: 11px 14px;
+  }
+  ::placeholder { color: var(--dim); opacity: 1; }
+  button, .button {
+    display: inline-block; font: inherit; font-weight: 600; color: var(--text); background: var(--card);
+    border: 1px solid #35404a; border-radius: 10px; padding: 11px 16px; text-decoration: none; cursor: pointer;
+  }
+  .main { background: var(--accent); border-color: var(--accent); color: #06231f; }
+  :focus-visible, .button:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .5; }
+  ul { list-style: none; margin: 16px 0 0; padding: 0; }
+  li { display: grid; grid-template-columns: 128px 1fr; gap: 6px 12px; margin-bottom: 20px; }
+  li img { width: 128px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; background: var(--card); }
+  li .name { font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  li .row { grid-column: 1 / -1; display: flex; gap: 8px; }
+  li .row button { flex: 1; padding: 9px; font-size: 15px; }
+  ol { padding-left: 22px; margin: 8px 0; }
+  li.step, ol li { display: list-item; margin-bottom: 6px; }
+  details { margin: 8px 0 12px; }
+  summary { color: var(--accent); cursor: pointer; padding: 6px 0; }
+  a { color: var(--accent); }
+  input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  #status {
+    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+    max-width: 616px; margin: 0 auto; padding: 13px 16px; border-radius: 12px;
+    background: #26313a; box-shadow: 0 6px 24px #0009;
+  }
+  #status.error { color: var(--error); }
+  #status:empty { display: none; }
+</style>
+</head>
+<body>
+<h1>YouNoPub sur la TV</h1>
+<p class="dim" id="profile"></p>
+
+<form id="search">
+  <input type="text" id="query" enterkeyhint="search" autocomplete="off" aria-label="Recherche ou lien YouTube" placeholder="Recherche ou lien YouTube">
+  <button class="main">OK</button>
+</form>
+<ul id="results"></ul>
+
+<h2>Importer vos abonnements</h2>
+<p class="dim">Ils s'ajoutent aux chaînes déjà suivies. Votre compte Google n'est pas relié à la TV.</p>
+<details>
+  <summary>Obtenir le fichier de Google</summary>
+  <ol>
+    <li>Ouvrez <a href="https://takeout.google.com/takeout/custom/youtube" target="_blank" rel="noopener">Google Takeout</a> avec votre compte YouTube.</li>
+    <li>Touchez « Toutes les données YouTube sont incluses » et ne gardez que « abonnements ».</li>
+    <li>Créez l'exportation. Google envoie un e-mail quand elle est prête, souvent en quelques minutes.</li>
+    <li>Téléchargez le fichier ZIP, revenez ici et choisissez-le.</li>
+  </ol>
+</details>
+<label class="button">Choisir le fichier<input type="file" id="subscriptions"></label>
+
+<h2>Sauvegarde</h2>
+<p class="dim">Tous les profils : historique, chaînes suivies, « À regarder » et réglages.</p>
+<div class="buttons">
+  <a class="button" href="backup" download>Sauvegarder</a>
+  <label class="button">Restaurer<input type="file" id="restore"></label>
+</div>
+
+<h2>Depuis l'application YouTube</h2>
+<p class="dim">Touchez « Partager », copiez le lien et collez-le en haut de cette page.</p>
+<details>
+  <summary>Plus rapide : un raccourci iPhone</summary>
+  <ol>
+    <li>Dans l'application Raccourcis, créez un raccourci avec l'action « Ouvrir les URL ».</li>
+    <li>Comme URL, collez l'adresse ci-dessous, puis ajoutez juste après la variable « Entrée du raccourci ».</li>
+    <li>Dans les détails du raccourci, activez « Afficher dans la feuille de partage ».</li>
+  </ol>
+  <p class="dim" id="shortcut" style="overflow-wrap: anywhere; user-select: all; -webkit-user-select: all"></p>
+</details>
+
+<div id="status" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX = 10_000_000;
+
+let hiding;
+
+function say(text, error) {
+  clearTimeout(hiding);
+  $('status').textContent = text;
+  $('status').className = error ? 'error' : '';
+}
+
+async function call(path, body) {
+  let response;
+  try {
+    response = await fetch(path, body === undefined ? {} : { method: 'POST', body });
+  } catch {
+    throw new Error("La TV ne répond pas. Ouvrez YouNoPub sur la TV et vérifiez que le téléphone est sur le même Wi-Fi.");
+  }
+  if (!response.ok) throw new Error(await response.text() || 'Échec (' + response.status + ').');
+  return response;
+}
+
+async function attempt(waiting, work) {
+  say(waiting);
+  try {
+    say(await work() || '');
+    hiding = setTimeout(say, 5000, '');
+  } catch (e) { say(e.message, true); }
+}
+
+const send = (path, waiting, body) => attempt(waiting, async () => (await call(path, body)).text());
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function card(video) {
+  const item = element('li');
+  const image = element('img');
+  image.src = video.thumb;
+  image.alt = '';
+  image.loading = 'lazy';
+  const text = element('div');
+  text.append(element('div', 'name', video.title), element('div', 'dim', video.author));
+  const row = element('div', 'row');
+  const play = element('button', 'main', 'Lire sur la TV');
+  play.onclick = () => send('play', 'Envoi à la TV…', video.url);
+  const later = element('button', '', 'À regarder');
+  later.onclick = () => send('later', 'Envoi à la TV…', video.url);
+  row.append(play, later);
+  item.append(image, text, row);
+  return item;
+}
+
+function find(query) {
+  $('results').replaceChildren();
+  return attempt('Recherche…', async () => {
+    const found = await (await call('find', query)).json();
+    if (found.video) return (await call('play', found.video)).text();
+    $('results').replaceChildren(...found.items.map(card));
+    return found.items.length ? '' : 'Aucun résultat.';
+  });
+}
+
+$('search').onsubmit = event => {
+  event.preventDefault();
+  $('query').blur();
+  find($('query').value);
+};
+
+function onFile(id, path, waiting, accept) {
+  $(id).onchange = async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > MAX) {
+      return say("Ce fichier est trop gros. Pour l'export Google, ne gardez que « abonnements ».", true);
+    }
+    if (accept && !accept()) return;
+    await send(path, waiting, file);
+    refresh();
+  };
+}
+
+onFile('subscriptions', 'subscriptions', 'Import en cours…');
+onFile('restore', 'restore', 'Restauration en cours…', () =>
+  confirm("Remplacer tous les profils, l'historique et les réglages de la TV par ceux de ce fichier ?"));
+
+async function refresh() {
+  try {
+    const info = await (await call('info')).json();
+    $('profile').textContent = 'Profil : ' + info.profile + ' · chaînes suivies : ' + info.follows;
+  } catch (e) { say(e.message, true); }
+}
+
+const page = location.origin + location.pathname;
+$('shortcut').textContent = page + '?v=';
+const shared = new URLSearchParams(location.search).get('v');
+// L'adresse redevient celle de la page : la recharger ne relance pas la vidéo.
+history.replaceState(null, '', page);
+refresh().then(() => { if (shared) find(shared); });
+</script>
+</body>
+</html>

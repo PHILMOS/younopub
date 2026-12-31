@@ -6,13 +6,16 @@ import android.os.Looper
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
 
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
         NewPipe.init(Http, Localization("fr", "FR"), ContentCountry("FR"))
         Store.init(this)
+        Phone.init(this)
     }
 }
 
@@ -25,6 +28,17 @@ object Tasks {
         pool.execute {
             val result = runCatching(work)
             main.post { done(result) }
+        }
+    }
+
+    /** Exécute sur le thread principal et attend le résultat. À appeler depuis un autre thread. */
+    fun <T> onMain(work: () -> T): T {
+        val task = FutureTask(work)
+        main.post(task)
+        return try {
+            task.get()
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
         }
     }
 

@@ -8,10 +8,13 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
@@ -33,6 +36,9 @@ class MainActivity : Activity() {
     private lateinit var message: TextView
     private lateinit var progress: ProgressBar
     private lateinit var version: TextView
+    private lateinit var profile: TextView
+    private lateinit var newsItem: View
+    private lateinit var musicItem: View
     private lateinit var menu: SideMenu
     private lateinit var searchBar: View
     private lateinit var playlists: View
@@ -50,6 +56,7 @@ class MainActivity : Activity() {
         /** La chaîne dont ce sont les vidéos. */
         val channel: Item? = null,
         val isSearch: Boolean = false,
+        val isNews: Boolean = false,
     )
 
     /** Écrans précédents, pour le bouton Retour. */
@@ -61,6 +68,10 @@ class MainActivity : Activity() {
     /** Incrémenté à chaque changement d'écran : écarte les réponses arrivées trop tard. */
     private var generation = 0
     private var suggestionRequest = 0
+
+    /** À qui et à quand remonte ce qui est affiché. */
+    private var shownProfile = 0
+    private var shownChanges = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +89,18 @@ class MainActivity : Activity() {
         setUpVoice()
         setUpGrid()
         setUpMenu()
+        WatchNext.sync(this)
+        val chosen = WatchNext.chosen(intent)
+        when {
+            chosen != null -> PlayerActivity.start(this, chosen)
+            savedInstanceState == null && Store.profiles.size > 1 -> chooseProfile(R.string.profile_who, Store.profiles)
+        }
+    }
+
+    /** Une vidéo choisie sur l'accueil de la TV alors que l'application était déjà ouverte. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        WatchNext.chosen(intent)?.let { PlayerActivity.start(this, it) }
     }
 
     override fun onStart() {
@@ -95,8 +118,21 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         // Au retour du lecteur : barres de progression et historique à jour.
-        refreshLocal()
+        refresh()
         adapter.notifyDataSetChanged()
+    }
+
+    /** Au retour sur cet écran, après un changement de profil ou un envoi du téléphone. */
+    fun refresh() {
+        val current = Store.profile
+        profile.text = current.name
+        val changed = shownChanges != Phone.changes
+        shownChanges = Phone.changes
+        when {
+            shownProfile != current.id -> goHome()
+            changed && screen?.isNews == true -> show(news())
+            else -> refreshLocal()
+        }
     }
 
     /** Remet à jour l'historique ou « À regarder » après un changement. */
@@ -252,10 +288,71 @@ class MainActivity : Activity() {
         }
     }
 
+    // --- Profils ---
+
+    private fun showProfiles() {
+        val current = Store.profile
+        val add = getString(R.string.profile_add) to { askName(R.string.profile_add, "") { Store.addProfile(it) } }
+        val rename = getString(R.string.profile_rename, current.name) to {
+            askName(R.string.profile_name, current.name) { Store.renameProfile(it) }
+        }
+        val delete = getString(R.string.profile_delete, current.name) to { confirmDelete(current) }
+        val all = Store.profiles
+        chooseProfile(R.string.profiles, all, listOfNotNull(add, rename, delete.takeIf { all.size > 1 }))
+    }
+
+    private fun chooseProfile(title: Int, all: List<Profile>, actions: List<Pair<String, () -> Unit>> = emptyList()) {
+        val names = all.map { if (it == Store.profile) "${it.name}  ✓" else it.name }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems((names + actions.map { it.first }).toTypedArray()) { _, which ->
+                val chosen = all.getOrNull(which)
+                if (chosen != null) changeProfile { Store.switchTo(chosen) } else actions[which - all.size].second()
+            }
+            .show()
+        dialog.listView.setSelection(all.indexOf(Store.profile))
+    }
+
+    private fun changeProfile(change: () -> Unit) {
+        change()
+        WatchNext.sync(this)
+        refresh()
+    }
+
+    private fun askName(title: Int, name: String, done: (String) -> Unit) {
+        val field = EditText(this)
+        field.setSingleLine()
+        field.filters = arrayOf(InputFilter.LengthFilter(20))
+        field.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        field.setText(name)
+        field.setSelection(field.length())
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(field)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                field.text.toString().trim().takeIf { it.isNotEmpty() }?.let { changeProfile { done(it) } }
+            }
+            .create()
+        field.requestFocus()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.show()
+    }
+
+    private fun confirmDelete(profile: Profile) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.profile_delete, profile.name))
+            .setMessage(R.string.profile_delete_help)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ -> changeProfile { Store.deleteProfile() } }
+            .show()
+    }
+
     private fun setUpMenu() {
+        profile = menu.add(R.drawable.menu_profile, null) { showProfiles() }
         val searchItem = menu.add(R.drawable.menu_search, R.string.tab_search) { openSearch() }
         searchItem.id = R.id.menu_search
-        val news = addTab(R.drawable.menu_news, R.string.tab_news) { news() }
+        newsItem = addTab(R.drawable.menu_news, R.string.tab_news) { news() }
         addTab(R.drawable.menu_channels, R.string.tab_follows) { follows() }
         addTab(R.drawable.menu_later, R.string.tab_later) {
             local(R.string.tab_later, R.string.empty_later, isQueue = true) { Store.later }
@@ -263,23 +360,28 @@ class MainActivity : Activity() {
         addTab(R.drawable.menu_history, R.string.tab_history) {
             local(R.string.tab_history, R.string.empty_history) { Store.history }
         }
-        val music = addTab(R.drawable.menu_music, R.string.tab_music) { kiosk(R.string.tab_music, "trending_music") }
+        musicItem = addTab(R.drawable.menu_music, R.string.tab_music) { kiosk(R.string.tab_music, "trending_music") }
         addTab(R.drawable.menu_gaming, R.string.tab_gaming) { kiosk(R.string.tab_gaming, "trending_gaming") }
         addTab(R.drawable.menu_movies, R.string.tab_movies) {
             kiosk(R.string.tab_movies, "trending_movies_and_shows")
         }
         addTab(R.drawable.menu_live, R.string.tab_live) { kiosk(R.string.tab_live, "live") }
         menu.addSpace()
+        menu.add(R.drawable.menu_phone, R.string.phone) { startActivity(Intent(this, PhoneActivity::class.java)) }
         menu.add(R.drawable.menu_settings, R.string.settings) { showSettings() }
         version = menu.add(R.drawable.menu_version, null) {
             startActivity(Intent(this, UpdateActivity::class.java))
         }
         menu.add(R.drawable.menu_quit, R.string.quit) { finishAndRemoveTask() }
 
-        val first = if (Store.follows.isEmpty()) music else news
-        first.performClick()
+        goHome()
         // Une fois la fenêtre prête, sinon le focus est refusé.
-        first.post { if (!grid.hasFocus()) first.requestFocus() }
+        menu.post { if (!grid.hasFocus()) menu.focus() }
+    }
+
+    private fun goHome() {
+        shownProfile = Store.profile.id
+        (if (Store.follows.isEmpty()) musicItem else newsItem).performClick()
     }
 
     private val refreshVersion = {
@@ -352,7 +454,7 @@ class MainActivity : Activity() {
     // --- Navigation ---
 
     private fun news() =
-        Screen(getString(R.string.tab_news), getString(R.string.empty_news), NewsFeed(Store.follows))
+        Screen(getString(R.string.tab_news), getString(R.string.empty_news), NewsFeed(Store.follows), isNews = true)
 
     private fun follows() = local(R.string.tab_follows, R.string.empty_follows) { Store.follows }
 
@@ -468,10 +570,12 @@ class MainActivity : Activity() {
         if (screen?.title == getString(R.string.tab_history)) {
             actions += R.string.menu_forget to {
                 Store.removeFromHistory(item)
+                WatchNext.sync(this)
                 refreshLocal()
             }
             actions += R.string.menu_clear to {
                 Store.clearHistory()
+                WatchNext.sync(this)
                 refreshLocal()
             }
         }

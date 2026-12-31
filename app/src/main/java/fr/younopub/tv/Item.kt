@@ -5,6 +5,7 @@ import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 
@@ -73,6 +74,16 @@ data class Item(
             else -> null
         }
 
+        fun from(info: StreamInfo) = Item(
+            url = info.url,
+            title = info.name,
+            author = info.uploaderName.orEmpty(),
+            authorUrl = info.uploaderUrl.orEmpty(),
+            thumb = pickThumb(info.thumbnails),
+            durationSec = info.duration.coerceAtLeast(0),
+            isLive = info.streamType == StreamType.LIVE_STREAM,
+        )
+
         fun channel(url: String, name: String, thumb: String) = Item(
             url = url,
             title = name,
@@ -84,7 +95,7 @@ data class Item(
         )
 
         /** La plus petite miniature d'au moins 320 px, sinon la plus grande. */
-        private fun pickThumb(images: List<Image>): String {
+        fun pickThumb(images: List<Image>): String {
             val sorted = images.sortedBy { it.width }
             return (sorted.firstOrNull { it.width >= 320 } ?: sorted.lastOrNull())?.url.orEmpty()
         }

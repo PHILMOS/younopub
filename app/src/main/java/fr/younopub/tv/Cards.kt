@@ -8,7 +8,8 @@ import android.widget.TextView
 /** Remplit une carte (`item_card.xml`), dans la grille comme à la fin d'une vidéo. */
 fun bindCard(view: View, item: Item) {
     val context = view.context
-    Thumbs.load(item.thumb, view.findViewById<ImageView>(R.id.thumb))
+    val thumb = view.findViewById<ImageView>(R.id.thumb)
+    if (item.isChannel && item.thumb.isEmpty()) Avatars.load(item.url, thumb) else Thumbs.load(item.thumb, thumb)
     view.findViewById<TextView>(R.id.name).text = item.title
     view.findViewById<TextView>(R.id.author).text = when {
         item.isChannel -> context.getString(R.string.channel)
@@ -51,7 +52,7 @@ internal fun age(publishedMs: Long, now: Long = System.currentTimeMillis()): Str
     }
 }
 
-private fun formatDuration(seconds: Long): String {
+internal fun formatDuration(seconds: Long): String {
     val h = seconds / 3600
     val m = seconds % 3600 / 60
     val s = seconds % 60

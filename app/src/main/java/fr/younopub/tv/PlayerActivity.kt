@@ -1,6 +1,7 @@
 package fr.younopub.tv
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -17,6 +18,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
@@ -29,12 +31,18 @@ import org.json.JSONObject
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.stream.StreamSegment
+import java.text.NumberFormat
+import java.util.Locale
 
 @OptIn(UnstableApi::class)
 class PlayerActivity : Activity() {
     private lateinit var item: Item
     private lateinit var view: PlayerView
     private lateinit var title: TextView
+    private lateinit var topBar: View
+    private lateinit var chaptersButton: View
+    private lateinit var speedButton: TextView
     private lateinit var error: TextView
     private lateinit var loading: View
     private lateinit var upNext: View
@@ -50,6 +58,10 @@ class PlayerActivity : Activity() {
     /** Suite de la playlist ou de la liste d'où vient la vidéo. */
     private var queue: List<Item> = emptyList()
     private var related: List<Item> = emptyList()
+    private var chapters: List<StreamSegment> = emptyList()
+
+    /** Gardée pour les vidéos enchaînées, mais pas pour celles qu'on ouvre ensuite. */
+    private var speed = 1f
 
     /** Vidéos déjà lues ici : ne pas les reproposer évite de tourner en rond. */
     private val played = HashSet<String>()
@@ -94,11 +106,16 @@ class PlayerActivity : Activity() {
         queue = readItems(intent.getStringExtra(EXTRA_QUEUE))
 
         title.text = item.title
+        topBar = findViewById(R.id.top_bar)
+        chaptersButton = findViewById(R.id.chapters)
+        speedButton = findViewById(R.id.speed)
+        chaptersButton.setOnClickListener { showChapters() }
+        speedButton.setOnClickListener { showSpeeds() }
         view.setShowSubtitleButton(true)
         view.setShowNextButton(false)
         view.setShowPreviousButton(false)
         view.setControllerVisibilityListener(
-            PlayerView.ControllerVisibilityListener { title.visibility = it },
+            PlayerView.ControllerVisibilityListener { topBar.visibility = it },
         )
     }
 
@@ -153,27 +170,39 @@ class PlayerActivity : Activity() {
         error.visibility = View.GONE
         played += item.url
         related = emptyList()
+        chapters = emptyList()
+        refreshButtons()
         loadSponsors(request)
         // Les adresses des flux expirent : on les redemande à chaque ouverture.
         Tasks.run({
             val info = StreamInfo.getInfo(ServiceList.YouTube, item.url)
             Loaded(
+                Item.from(info),
                 Streams.candidates(info, Store.maxHeight),
                 runCatching { Streams.subtitles(info) }
                     .onFailure { Log.w(TAG, "Sous-titres inutilisables", it) }.getOrNull(),
                 info.relatedItems.filter { it is StreamInfoItem && !it.isShortFormContent }
                     .mapNotNull { Item.from(it) }.filter { !it.isLive },
+                info.streamSegments.orEmpty(),
             )
         }) { result ->
             if (request != generation || isDestroyed) return@run
             loading.visibility = View.GONE
             result.onSuccess {
+                // Envoyée par un lien depuis le téléphone, elle arrive sans titre.
+                if (item.title.isEmpty()) {
+                    item = it.item.copy(url = item.url)
+                    intent.putExtra(EXTRA_ITEM, item.toJson().toString())
+                    title.text = item.title
+                }
                 if (it.sources.isEmpty()) {
                     showError(getString(R.string.no_stream))
                 } else {
                     sources = it.sources
                     subtitles = it.subtitles.takeIf { !item.isLive }
                     related = it.related
+                    chapters = it.chapters
+                    refreshButtons()
                     sourceIndex = 0
                     Store.addToHistory(item)
                     play()
@@ -227,6 +256,7 @@ class PlayerActivity : Activity() {
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, language == null)
             .setPreferredTextLanguages(*listOfNotNull(language, "fr").distinct().toTypedArray())
             .build()
+        if (!item.isLive) new.setPlaybackSpeed(speed)
         new.addListener(listener)
         player = new
         view.player = new
@@ -258,6 +288,13 @@ class PlayerActivity : Activity() {
             }
         }
 
+        /** Le menu du lecteur la règle aussi. */
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            if (item.isLive) return
+            speed = playbackParameters.speed
+            refreshButtons()
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             Log.w(TAG, "Source $sourceIndex en échec", error)
             // Avant la première image, la position du lecteur vaut encore celle demandée.
@@ -275,12 +312,58 @@ class PlayerActivity : Activity() {
         }
     }
 
+    // --- Chapitres et vitesse ---
+
+    private fun refreshButtons() {
+        chaptersButton.visibility = if (chapters.isEmpty()) View.GONE else View.VISIBLE
+        speedButton.visibility = if (item.isLive) View.GONE else View.VISIBLE
+        speedButton.text = getString(R.string.speed_button, speedName(speed))
+    }
+
+    private fun speedName(speed: Float) = NumberFormat.getInstance(Locale.FRENCH).format(speed)
+
+    private fun showChapters() {
+        val position = player?.currentPosition ?: return
+        val names = chapters.map { "${formatDuration(it.startTimeSeconds.toLong())}   ${it.title}" }
+        val now = chapters.indexOfLast { it.startTimeSeconds * 1000L <= position }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.chapters)
+            .setSingleChoiceItems(names.toTypedArray(), now) { dialog, which ->
+                player?.seekTo(chapters[which].startTimeSeconds * 1000L)
+                view.hideController()
+                dialog.dismiss()
+            }
+            .show()
+    }
+
+    private fun showSpeeds() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.speed)
+            .setSingleChoiceItems(
+                SPEEDS.map { getString(R.string.speed_value, speedName(it)) }.toTypedArray(),
+                SPEEDS.indexOf(speed),
+            ) { dialog, which ->
+                player?.setPlaybackSpeed(SPEEDS[which])
+                view.hideController()
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     // --- Vidéo suivante ---
 
+    /** Envoyée depuis le téléphone : elle remplace celle en cours. */
+    fun playNow(new: Item) {
+        unattended = 0
+        open(new)
+    }
+
     private class Loaded(
+        val item: Item,
         val sources: List<() -> MediaSource>,
         val subtitles: (() -> MediaSource)?,
         val related: List<Item>,
+        val chapters: List<StreamSegment>,
     )
 
     private fun suggestions(): List<Item> =
@@ -291,7 +374,7 @@ class PlayerActivity : Activity() {
         if (items.isEmpty()) return finish()
         view.hideController()
         view.useController = false
-        title.visibility = View.GONE
+        topBar.visibility = View.GONE
         upNextCards.removeAllViews()
         for (item in items) {
             val card = layoutInflater.inflate(R.layout.item_card, upNextCards, false)
@@ -348,6 +431,7 @@ class PlayerActivity : Activity() {
         } else {
             Store.saveProgress(item.url, position, duration)
         }
+        WatchNext.sync(this)
     }
 
     private fun showError(text: String) {
@@ -367,6 +451,7 @@ class PlayerActivity : Activity() {
         /** Au-delà, on suppose que plus personne ne regarde. */
         private const val MAX_UNATTENDED = 5
         private val DIRECTIONS = KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT
+        private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
         private const val SPONSOR_CHECK_MS = 250L
 
         /** [queue] : les vidéos à lire ensuite. */

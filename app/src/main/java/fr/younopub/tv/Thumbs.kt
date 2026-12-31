@@ -6,8 +6,11 @@ import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import android.widget.ImageView
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.channel.ChannelInfo
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /** Chargement des miniatures avec cache mémoire. */
@@ -44,5 +47,30 @@ object Thumbs {
         }
         val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    }
+}
+
+/** Images des chaînes importées : demandées à YouTube quand leur carte s'affiche, puis gardées. */
+object Avatars {
+    private val pool = Executors.newFixedThreadPool(2)
+
+    /** Une chaîne supprimée n'a plus d'image : elle est notée ici, vide, pour ne pas la redemander. */
+    private val known = ConcurrentHashMap<String, String>()
+
+    fun load(channelUrl: String, view: ImageView) {
+        Thumbs.load(known[channelUrl].orEmpty(), view)
+        if (known.containsKey(channelUrl)) return
+        view.tag = channelUrl
+        pool.execute {
+            if (view.tag != channelUrl) return@execute
+            val url = known.getOrPut(channelUrl) {
+                runCatching { Item.pickThumb(ChannelInfo.getInfo(ServiceList.YouTube, channelUrl).avatars) }
+                    .getOrDefault("")
+            }
+            Tasks.ui {
+                if (url.isNotEmpty()) Store.setChannelThumb(channelUrl, url)
+                if (view.tag == channelUrl) Thumbs.load(url, view)
+            }
+        }
     }
 }
