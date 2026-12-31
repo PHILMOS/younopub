@@ -72,6 +72,26 @@ PY
     echo "version=$latest" >> "$GITHUB_OUTPUT"
 }
 
+# GitHub refuse la pull request si le réglage manque : un ticket, ouvert une seule fois, permet de la créer à la main.
+notify() {
+    local branch=$1 title=$2 body=$3 settings link number
+    settings=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/actions
+    echo "::warning::GitHub refuse la pull request. Cochez « Allow GitHub Actions to create and approve pull requests » dans $settings"
+    link=$(python3 -c 'import sys, urllib.parse as u; print(sys.argv[1] + "?" + u.urlencode({"expand": 1, "title": sys.argv[2], "body": sys.argv[3]}))' \
+        "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch" "$title" "$body")
+    body+=$'\n\n'"[Créer la pull request]($link)"
+    body+=$'\n\n'"Pour qu'elle s'ouvre toute seule la prochaine fois, cochez « Allow GitHub Actions to create and approve pull requests » dans les [réglages Actions]($settings), puis « Save »."
+    number=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100&creator=github-actions%5Bbot%5D" \
+        --jq "[.[] | select(.title | endswith(\"NewPipeExtractor $(extractor)\")) | .number][0] // empty")
+    if [[ -n $number ]]; then
+        gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f title="$title" -f body="$body" --silent
+        echo "Ticket $number mis à jour."
+    else
+        gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" \
+            -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq '"Ticket \(.number) ouvert."'
+    fi
+}
+
 propose() {
     local built=$1 latest branch title body run number
     latest=$(extractor)
@@ -97,8 +117,8 @@ propose() {
     else
         if ! number=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f base=main -f head="$branch" \
             -f title="$title" -f body="$body" --jq .number); then
-            echo "::error::Pull request refusée. Cochez « Allow GitHub Actions to create and approve pull requests » dans $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/actions"
-            exit 1
+            notify "$branch" "$title" "$body"
+            return
         fi
         # C'est ce qui envoie la notification.
         gh api "repos/$GITHUB_REPOSITORY/issues/$number/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent || true
