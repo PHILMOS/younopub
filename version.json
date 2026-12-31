@@ -1,8 +1,13 @@
 {
-  "versionCode": 10,
-  "versionName": "1.8",
-  "notes": "• « À regarder plus tard » et vos playlists YouTube s'importent, avec le même fichier Google que vos abonnements : « Téléphone » dans le menu, puis « Importer depuis YouTube ».\n• « Mes playlists », dans le menu, les garde. Restez appuyé sur OK pour en supprimer une ou en retirer une vidéo.",
+  "versionCode": 11,
+  "versionName": "1.9",
+  "notes": "• Votre téléphone devient une télécommande : pendant une vidéo, la page « Téléphone » permet la pause, l'avance, le choix d'un chapitre et la vidéo suivante.\n• File d'attente : « À la suite », sous un résultat de recherche du téléphone, lit la vidéo après celle en cours.",
   "history": [
+    {
+      "versionCode": 10,
+      "versionName": "1.8",
+      "notes": "• « À regarder plus tard » et vos playlists YouTube s'importent, avec le même fichier Google que vos abonnements : « Téléphone » dans le menu, puis « Importer depuis YouTube ».\n• « Mes playlists », dans le menu, les garde. Restez appuyé sur OK pour en supprimer une ou en retirer une vidéo."
+    },
     {
       "versionCode": 9,
       "versionName": "1.7.1",

@@ -44,6 +44,21 @@
   a { color: var(--accent); }
   input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  [hidden] { display: none !important; }
+  #remote { background: var(--card); border-radius: 14px; padding: 16px; margin-top: 16px; }
+  #remote button { background: #26313a; padding: 11px 8px; }
+  #remote button.main { background: var(--accent); }
+  #remote .name { font-weight: 600; line-height: 1.3; }
+  #remote .keys { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; margin-top: 12px; }
+  #remote .keys + button { width: 100%; margin-top: 8px; }
+  #remote .times { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; height: 32px; margin: 8px 0 0; accent-color: var(--accent); }
+  #remote .line { display: flex; gap: 8px; margin-top: 8px; }
+  #remote .line button { font-size: 15px; font-weight: 400; text-align: left; }
+  #remote .line button:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #remote .now { color: var(--accent); }
+  /* Sans vidéo en cours, il n'y a pas de suite. */
+  body:not(.playing) .after { display: none; }
   #status {
     position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
     max-width: 616px; margin: 0 auto; padding: 13px 16px; border-radius: 12px;
@@ -56,6 +71,23 @@
 <body>
 <h1>YouNoPub sur la TV</h1>
 <p class="dim" id="profile"></p>
+
+<section id="remote" aria-label="Télécommande" hidden>
+  <div class="name" id="title"></div>
+  <div class="dim" id="author"></div>
+  <div id="timeline">
+    <input type="range" id="position" min="0" step="1000" aria-label="Position dans la vidéo">
+    <div class="times dim"><span id="elapsed"></span><span id="total"></span></div>
+  </div>
+  <div class="keys">
+    <button id="back" aria-label="Reculer de 10 secondes">−10 s</button>
+    <button id="toggle" class="main"></button>
+    <button id="forward" aria-label="Avancer de 10 secondes">+10 s</button>
+  </div>
+  <button id="next">Vidéo suivante</button>
+  <details id="chapters"><summary>Chapitres</summary><div></div></details>
+  <details id="queue"><summary></summary><div></div></details>
+</section>
 
 <form id="search">
   <input type="text" id="query" enterkeyhint="search" autocomplete="off" aria-label="Recherche ou lien YouTube" placeholder="Recherche ou lien YouTube">
@@ -146,11 +178,13 @@ function card(video) {
   const text = element('div');
   text.append(element('div', 'name', video.title), element('div', 'dim', video.author));
   const row = element('div', 'row');
-  const play = element('button', 'main', 'Lire sur la TV');
+  const play = element('button', 'main', 'Lire');
   play.onclick = () => send('play', 'Envoi à la TV…', video.url);
   const later = element('button', '', 'À regarder');
   later.onclick = () => send('later', 'Envoi à la TV…', video.url);
-  row.append(play, later);
+  const after = element('button', 'after', 'À la suite');
+  after.onclick = () => send('next', 'Envoi à la TV…', video.url).then(update);
+  row.append(play, after, later);
   item.append(image, text, row);
   return item;
 }
@@ -196,6 +230,92 @@ async function refresh() {
     $('profile').textContent = 'Profil : ' + info.profile + ' · chaînes suivies : ' + info.follows;
   } catch (e) { say(e.message, true); }
 }
+
+// Télécommande : l'état de la TV est relu chaque seconde tant que la page est visible.
+let dragging = false, shown = '', waiting;
+
+function time(ms) {
+  const s = Math.floor(ms / 1000), two = n => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return h ? h + ':' + two(m) + ':' + two(s % 60) : m + ':' + two(s % 60);
+}
+
+async function control(command) {
+  try { await call('control', command); } catch (e) { say(e.message, true); }
+  update();
+}
+
+function line(text, command, removal) {
+  const row = element('div', 'line');
+  const main = element('button', '', text);
+  main.onclick = () => control(command);
+  row.append(main);
+  if (removal) {
+    const remove = element('button', '', '✕');
+    remove.setAttribute('aria-label', 'Retirer ' + text);
+    remove.onclick = () => control(removal);
+    row.append(remove);
+  }
+  return row;
+}
+
+function show(state) {
+  const on = 'title' in state;
+  $('remote').hidden = !on;
+  document.body.classList.toggle('playing', on);
+  if (!on) return;
+  $('title').textContent = state.title || 'Chargement…';
+  $('author').textContent = state.author;
+  const timed = state.duration > 0 && !state.live && !state.ended;
+  $('timeline').hidden = $('back').hidden = $('forward').hidden = !timed;
+  if (!dragging) {
+    $('position').max = state.duration;
+    $('position').value = state.position;
+    $('elapsed').textContent = time(state.position);
+  }
+  $('total').textContent = time(state.duration);
+  $('toggle').textContent = state.playing ? 'Pause' : state.ended ? 'Lire la suite' : 'Lire';
+  $('next').hidden = state.next === null || state.ended;
+  $('next').textContent = state.next ? 'Suivante : ' + state.next : 'Vidéo suivante';
+
+  // Reconstruire les listes à chaque seconde gênerait le toucher.
+  const lists = JSON.stringify([state.chapters, state.queue]);
+  if (lists !== shown) {
+    shown = lists;
+    $('chapters').hidden = !state.chapters.length;
+    $('chapters').lastElementChild.replaceChildren(
+      ...state.chapters.map(c => line(time(c.at) + '  ' + c.title, 'goto ' + c.at)));
+    $('queue').hidden = !state.queue.length;
+    $('queue').firstElementChild.textContent = "File d'attente (" + state.queue.length + ')';
+    $('queue').lastElementChild.replaceChildren(
+      ...state.queue.map(v => line(v.title || 'Titre inconnu', 'pick ' + v.url, 'remove ' + v.url)));
+  }
+  const now = state.chapters.findLastIndex(c => c.at <= state.position);
+  [...$('chapters').lastElementChild.children].forEach((row, i) => row.firstChild.classList.toggle('now', i === now));
+}
+
+async function update() {
+  clearTimeout(waiting);
+  let pause = 1000;
+  try {
+    show(await (await fetch('state')).json());
+  } catch {
+    // TV éteinte ou application fermée : refresh() l'a déjà dit à l'ouverture de la page.
+    show({});
+    pause = 5000;
+  }
+  clearTimeout(waiting);
+  if (!document.hidden) waiting = setTimeout(update, pause);
+}
+
+$('toggle').onclick = () => control('toggle');
+$('back').onclick = () => control('seek -10000');
+$('forward').onclick = () => control('seek 10000');
+$('next').onclick = () => control('next');
+$('position').oninput = () => { dragging = true; $('elapsed').textContent = time($('position').value); };
+$('position').onchange = async () => { await control('goto ' + $('position').value); dragging = false; };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+update();
 
 const page = location.origin + location.pathname;
 $('shortcut').textContent = page + '?v=';

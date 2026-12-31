@@ -87,7 +87,7 @@
     <string name="speed_value">%1$s×</string>
     <string name="phone">Téléphone</string>
     <string name="phone_title">YouNoPub sur votre téléphone</string>
-    <string name="phone_help">1. Connectez le téléphone au même Wi-Fi que la TV.\n2. Visez ce code avec l\'appareil photo, puis ouvrez le lien.\n\nVous pourrez lancer une vidéo sur la TV, importer vos abonnements et vos playlists YouTube, sauvegarder vos données ou les restaurer.\n\nGardez la page dans vos favoris : elle marche tant que YouNoPub est à l\'écran.</string>
+    <string name="phone_help">1. Connectez le téléphone au même Wi-Fi que la TV.\n2. Visez ce code avec l\'appareil photo, puis ouvrez le lien.\n\nVous pourrez lancer une vidéo sur la TV, piloter la lecture, importer vos abonnements et vos playlists YouTube, sauvegarder vos données ou les restaurer.\n\nGardez la page dans vos favoris : elle marche tant que YouNoPub est à l\'écran.</string>
     <string name="phone_address">Sans appareil photo, tapez %1$s</string>
     <string name="phone_offline">La TV n\'est pas reliée à un réseau local.</string>
 
