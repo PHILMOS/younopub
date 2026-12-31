@@ -66,7 +66,7 @@ Android refuse une mise à jour signée avec une autre clé que la version insta
 
 ## Publier une version
 
-Dans `version.json`, augmentez `versionCode` et `versionName`, écrivez les nouveautés dans `notes` et placez la version précédente en haut de `history`. Une fois ce changement sur `main`, l'action « APK » compile l'application et la met sur la branche `apk`, où les TV la trouvent.
+Dans `version.json`, augmentez `versionCode` et `versionName`, écrivez les nouveautés dans `notes` et placez la version précédente en haut de `history`. Une fois ce changement sur `main`, l'action « APK » compile l'application et la met sur la branche `apk`, où les TV la trouvent. Elle pose aussi le tag de la version, par exemple `1.8`.
 
 L'action signe l'APK avec le secret `RELEASE_KEYSTORE` du dépôt (Settings > Secrets and variables > Actions), le contenu en base64 de `release.jks`. Sans lui, rien n'est publié. Gardez une copie de cette clé : si elle est perdue, il faudra désinstaller l'application pour passer à une version signée avec une autre.
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Met l'APK et version.json sur la branche `apk`, où l'application cherche ses mises à jour.
+# Met l'APK et version.json sur la branche `apk`, où l'application cherche ses mises à jour,
+# puis pose le tag de la version sur le commit compilé.
 # Ne fait rien si cette version y est déjà. Lancé par l'action « APK » sur la branche main.
 set -euo pipefail
 apk=$1
@@ -27,3 +28,13 @@ name=$(python3 -c 'import json; print(json.load(open("version.json"))["versionNa
 commit=$(git commit-tree "$tree" "${parent[@]}" -m "Version $name")
 git push origin "$commit:refs/heads/apk"
 echo "Version $name publiée."
+
+# Un tag déjà posé à la main est laissé tel quel.
+if git ls-remote --exit-code origin "refs/tags/$name" > /dev/null; then
+    echo "Le tag $name existe déjà."
+elif git push origin "HEAD:refs/tags/$name"; then
+    echo "Tag $name posé."
+else
+    echo "::error::La version $name est bien publiée, mais son tag n'a pas pu être posé : créez-le sur GitHub."
+    exit 1
+fi
