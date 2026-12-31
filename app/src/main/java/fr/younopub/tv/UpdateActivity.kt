@@ -48,7 +48,7 @@ class UpdateActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_update)
+        setScreen(R.layout.activity_update)
         title = findViewById(R.id.title)
         install = findViewById(R.id.install)
         status = findViewById(R.id.status)

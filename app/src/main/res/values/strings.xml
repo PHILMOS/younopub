@@ -84,4 +84,29 @@
     <string name="phone_help">1. Connectez le téléphone au même Wi-Fi que la TV.\n2. Visez ce code avec l\'appareil photo, puis ouvrez le lien.\n\nVous pourrez lancer une vidéo sur la TV, importer vos abonnements YouTube, sauvegarder vos données ou les restaurer.\n\nGardez la page dans vos favoris : elle marche tant que YouNoPub est à l\'écran.</string>
     <string name="phone_address">Sans appareil photo, tapez %1$s</string>
     <string name="phone_offline">La TV n\'est pas reliée à un réseau local.</string>
+
+    <!-- Téléphone et tablette seulement -->
+    <string name="open_menu">Ouvrir le menu</string>
+    <string name="more">Plus d\'actions</string>
+    <string name="up_next_play">Lire</string>
+    <string name="data">Importer et sauvegarder</string>
+    <string name="data_import">Importer vos abonnements YouTube</string>
+    <string name="data_import_help">Demandez à Google Takeout le fichier de vos abonnements : ne gardez que « abonnements » dans les données YouTube. Google envoie un e-mail quand il est prêt.\n\nTéléchargez-le, puis choisissez-le ici. Les chaînes s\'ajoutent à celles déjà suivies.</string>
+    <string name="data_takeout">Google Takeout</string>
+    <string name="data_choose">Choisir le fichier</string>
+    <string name="data_save">Sauvegarder tous les profils</string>
+    <string name="data_restore">Restaurer une sauvegarde</string>
+    <string name="data_restore_help">Tous les profils de ce téléphone seront remplacés par ceux de la sauvegarde.</string>
+    <string name="data_replace">Remplacer</string>
+    <string name="data_saved">Sauvegarde enregistrée.</string>
+    <string name="data_restored">Sauvegarde restaurée.</string>
+    <string name="data_no_channels">aucun abonnement dedans. Il faut le ZIP reçu de Google, ou abonnements.csv</string>
+    <string name="data_unreadable">Ce fichier n\'est pas une sauvegarde lisible. Rien n\'a été changé.</string>
+    <string name="data_refused">Fichier refusé : %1$s.</string>
+    <string name="data_failed">Impossible de lire ou d\'écrire ce fichier.</string>
+    <string name="data_no_files">Aucune application de fichiers sur cet appareil.</string>
+    <plurals name="data_imported">
+        <item quantity="one">%1$d chaîne ajoutée.</item>
+        <item quantity="other">%1$d chaînes ajoutées.</item>
+    </plurals>
 </resources>

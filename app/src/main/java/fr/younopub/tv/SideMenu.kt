@@ -21,8 +21,15 @@ class SideMenu(context: Context, attrs: AttributeSet?) : ScrollView(context, att
     /** L'entrée de l'écran affiché : c'est sur elle qu'on arrive en ouvrant le menu. */
     private var selected: View? = null
 
+    /** Sur un téléphone, le menu est toujours large : [TouchMenu] le montre et le cache. */
+    private val isTouch = context.isTouch
+
+    /** Une entrée vient d'être touchée. */
+    var onChoice = {}
+    var onSelect: (View) -> Unit = {}
+
     private val onFocus = ViewTreeObserver.OnGlobalFocusChangeListener { _, new ->
-        if (new != null) setOpen(new.parent === items)
+        if (new != null && !isTouch) setOpen(new.parent === items)
     }
 
     init {
@@ -38,7 +45,10 @@ class SideMenu(context: Context, attrs: AttributeSet?) : ScrollView(context, att
         val item = inflate(R.layout.item_menu)
         item.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
         if (label != null) item.setText(label)
-        item.setOnClickListener { action() }
+        item.setOnClickListener {
+            onChoice()
+            action()
+        }
         items.addView(item)
         return item
     }
@@ -50,6 +60,7 @@ class SideMenu(context: Context, attrs: AttributeSet?) : ScrollView(context, att
         selected?.isActivated = false
         selected = item
         item.isActivated = true
+        onSelect(item)
     }
 
     fun focus() {

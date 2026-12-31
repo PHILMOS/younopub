@@ -4,11 +4,13 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
@@ -48,6 +50,9 @@ class PlayerActivity : Activity() {
     private lateinit var upNext: View
     private lateinit var upNextTitle: TextView
     private lateinit var upNextCards: LinearLayout
+
+    /** Seulement sur un téléphone. */
+    private var touch: TouchPlayer? = null
 
     private var player: ExoPlayer? = null
     private var sources: List<() -> MediaSource> = emptyList()
@@ -94,7 +99,7 @@ class PlayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_player)
+        setScreen(R.layout.activity_player, R.layout.activity_player_touch)
         item = Item.fromJson(JSONObject(intent.getStringExtra(EXTRA_ITEM)!!))
         view = findViewById(R.id.player)
         title = findViewById(R.id.video_title)
@@ -102,7 +107,7 @@ class PlayerActivity : Activity() {
         loading = findViewById(R.id.loading)
         upNext = findViewById(R.id.up_next)
         upNextTitle = findViewById(R.id.up_next_title)
-        upNextCards = findViewById(R.id.up_next_cards)
+        if (!isTouch) upNextCards = findViewById(R.id.up_next_cards)
         queue = readItems(intent.getStringExtra(EXTRA_QUEUE))
 
         title.text = item.title
@@ -117,10 +122,21 @@ class PlayerActivity : Activity() {
         view.setControllerVisibilityListener(
             PlayerView.ControllerVisibilityListener { topBar.visibility = it },
         )
+        if (isTouch) {
+            touch = TouchPlayer(this, view, ::playNow)
+            findViewById<View>(R.id.up_next_play).setOnClickListener { suggestions().firstOrNull()?.let(::playNow) }
+            findViewById<View>(R.id.up_next_cancel).setOnClickListener { stopCountdown() }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        touch?.fit()
     }
 
     override fun onStart() {
         super.onStart()
+        touch?.start()
         // De retour sur l'écran de fin : il attend un choix, sans relancer la vidéo.
         if (upNext.visibility != View.VISIBLE) load()
     }
@@ -130,6 +146,7 @@ class PlayerActivity : Activity() {
         generation++
         stopCountdown()
         release()
+        touch?.stop()
     }
 
     private fun release() {
@@ -140,8 +157,21 @@ class PlayerActivity : Activity() {
         view.player = null
     }
 
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        unattended = 0
+        return super.dispatchTouchEvent(event)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION")
+        if (touch?.back() != true) super.onBackPressed()
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         unattended = 0
+        // Un geste sur un téléphone, pas une touche : le lecteur n'a pas à l'intercepter.
+        if (isTouch && event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
         if (upNext.visibility == View.VISIBLE) {
             // Choisir une autre carte prend son temps : on n'enchaîne plus tout seul.
             if (event.keyCode in DIRECTIONS) stopCountdown()
@@ -172,6 +202,7 @@ class PlayerActivity : Activity() {
         related = emptyList()
         chapters = emptyList()
         refreshButtons()
+        touch?.show(item, following(MAX_LISTED))
         loadSponsors(request)
         // Les adresses des flux expirent : on les redemande à chaque ouverture.
         Tasks.run({
@@ -203,6 +234,7 @@ class PlayerActivity : Activity() {
                     related = it.related
                     chapters = it.chapters
                     refreshButtons()
+                    touch?.show(item, following(MAX_LISTED))
                     sourceIndex = 0
                     Store.addToHistory(item)
                     play()
@@ -250,6 +282,8 @@ class PlayerActivity : Activity() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
         new.setAudioAttributes(attributes, true)
+        // Débrancher un casque met en pause, au lieu de passer sur le haut-parleur.
+        new.setHandleAudioBecomingNoisy(isTouch)
         // Le menu des sous-titres du lecteur modifie ces choix ; on part de ceux de la dernière fois.
         val language = Store.subtitles
         new.trackSelectionParameters = new.trackSelectionParameters.buildUpon()
@@ -276,6 +310,10 @@ class PlayerActivity : Activity() {
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) showUpNext()
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            touch?.keepAwake(playWhenReady)
         }
 
         override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) {
@@ -369,12 +407,27 @@ class PlayerActivity : Activity() {
     private fun suggestions(): List<Item> =
         (queue.take(1) + related).filter { it.url !in played }.distinctBy { it.url }.take(MAX_SUGGESTIONS)
 
+    /** Sous la vidéo, sur un téléphone : toute la liste en cours, puis les vidéos suggérées. */
+    private fun following(max: Int): List<Item> =
+        (queue + related).filter { it.url !in played }.distinctBy { it.url }.take(max)
+
     private fun showUpNext() {
         val items = suggestions()
         if (items.isEmpty()) return finish()
         view.hideController()
         view.useController = false
         topBar.visibility = View.GONE
+        upNext.visibility = View.VISIBLE
+        if (isTouch) findViewById<TextView>(R.id.up_next_name).text = items.first().title else showCards(items)
+        if (Store.autoplay && unattended < MAX_UNATTENDED) {
+            secondsLeft = COUNTDOWN_SECONDS
+            countdown.run()
+        } else {
+            stopCountdown()
+        }
+    }
+
+    private fun showCards(items: List<Item>) {
         upNextCards.removeAllViews()
         for (item in items) {
             val card = layoutInflater.inflate(R.layout.item_card, upNextCards, false)
@@ -388,14 +441,7 @@ class PlayerActivity : Activity() {
         }
         // Les cartes gardent la même largeur quand il y en a peu.
         upNextCards.weightSum = MAX_SUGGESTIONS.toFloat()
-        upNext.visibility = View.VISIBLE
         upNextCards.getChildAt(0).requestFocus()
-        if (Store.autoplay && unattended < MAX_UNATTENDED) {
-            secondsLeft = COUNTDOWN_SECONDS
-            countdown.run()
-        } else {
-            stopCountdown()
-        }
     }
 
     private fun stopCountdown() {
@@ -409,7 +455,8 @@ class PlayerActivity : Activity() {
     private fun open(next: Item) {
         handler.removeCallbacks(countdown)
         release()
-        if (next.url == queue.firstOrNull()?.url) queue = queue.drop(1)
+        // Choisie plus loin dans la liste, elle continue à partir de là. Sinon, la liste reste entière.
+        queue = queue.drop(queue.indexOfFirst { it.url == next.url } + 1)
         item = next
         intent.putExtra(EXTRA_ITEM, next.toJson().toString()).putExtra(EXTRA_QUEUE, writeItems(queue))
         upNext.visibility = View.GONE
@@ -446,6 +493,7 @@ class PlayerActivity : Activity() {
         private const val EXTRA_QUEUE = "queue"
         private const val MAX_QUEUE = 50
         private const val MAX_SUGGESTIONS = 4
+        private const val MAX_LISTED = 20
         private const val COUNTDOWN_SECONDS = 8
 
         /** Au-delà, on suppose que plus personne ne regarde. */

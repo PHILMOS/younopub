@@ -15,6 +15,13 @@
         <item name="android:windowFullscreen">true</item>
     </style>
 
+    <!-- Téléphone et tablette : l'heure et la batterie restent visibles. -->
+    <style name="AppTheme.Touch">
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/menu</item>
+    </style>
+
     <style name="Tab">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">40dp</item>
@@ -27,5 +34,19 @@
         <item name="android:gravity">center</item>
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- Barre du bas, sur un téléphone. -->
+    <style name="Shortcut">
+        <item name="android:background">?android:selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:drawablePadding">2dp</item>
+        <item name="android:drawableTint">@color/menu_text</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/menu_text</item>
+        <item name="android:textSize">12sp</item>
     </style>
 </resources>

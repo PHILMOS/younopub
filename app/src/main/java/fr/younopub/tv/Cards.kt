@@ -5,7 +5,7 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 
-/** Remplit une carte (`item_card.xml`), dans la grille comme à la fin d'une vidéo. */
+/** Remplit une carte (`item_card.xml` et ses variantes), dans la grille comme autour du lecteur. */
 fun bindCard(view: View, item: Item) {
     val context = view.context
     val thumb = view.findViewById<ImageView>(R.id.thumb)
@@ -16,7 +16,8 @@ fun bindCard(view: View, item: Item) {
         else -> listOf(item.author, age(item.publishedMs)).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
-    val badge = view.findViewById<TextView>(R.id.badge)
+    // Une chaîne sur une ligne n'a ni durée ni progression.
+    val badge = view.findViewById<TextView>(R.id.badge) ?: return
     badge.text = when {
         item.isPlaylist && item.count > 0 -> count(view, item.count)
         item.isPlaylist -> context.getString(R.string.playlist)

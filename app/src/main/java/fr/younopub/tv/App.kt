@@ -15,6 +15,7 @@ class App : Application() {
         super.onCreate()
         NewPipe.init(Http, Localization("fr", "FR"), ContentCountry("FR"))
         Store.init(this)
+        if (isTouch) Item.thumbWidth = 640
         Phone.init(this)
     }
 }

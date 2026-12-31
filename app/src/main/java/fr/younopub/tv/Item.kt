@@ -94,10 +94,13 @@ data class Item(
             isChannel = true,
         )
 
-        /** La plus petite miniature d'au moins 320 px, sinon la plus grande. */
+        /** Largeur utile d'une miniature. Sur un téléphone, elle occupe toute la largeur. */
+        var thumbWidth = 320
+
+        /** La plus petite miniature assez large, sinon la plus grande. */
         fun pickThumb(images: List<Image>): String {
             val sorted = images.sortedBy { it.width }
-            return (sorted.firstOrNull { it.width >= 320 } ?: sorted.lastOrNull())?.url.orEmpty()
+            return (sorted.firstOrNull { it.width >= thumbWidth } ?: sorted.lastOrNull())?.url.orEmpty()
         }
     }
 }
