@@ -222,6 +222,8 @@ class MainActivity : Activity() {
                     setTextColor(getColor(R.color.text_dim))
                 }
             }
+            // Un bouton court est tout entier au-dessus du menu : Android ne le voit pas à sa gauche.
+            row.getChildAt(0)?.nextFocusLeftId = R.id.menu_search
             scroll.visibility = if (row.childCount > 0) View.VISIBLE else View.GONE
         }
 
@@ -391,6 +393,8 @@ class MainActivity : Activity() {
         profile = menu.add(R.drawable.menu_profile, null) { showProfiles() }
         val searchItem = menu.add(R.drawable.menu_search, R.string.tab_search) { openSearch() }
         searchItem.id = R.id.menu_search
+        // Sans résultats à droite. Android ne voit pas le champ : son curseur est sous le menu ouvert.
+        menu.exit = search
         newsItem = addTab(R.drawable.menu_news, R.string.tab_news) { news() }
         val followsItem = addTab(R.drawable.menu_channels, R.string.tab_follows) { follows() }
         val laterItem = addTab(R.drawable.menu_later, R.string.tab_later) {
