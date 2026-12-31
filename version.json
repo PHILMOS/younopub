@@ -1,8 +1,13 @@
 {
-  "versionCode": 8,
-  "versionName": "1.7",
-  "notes": "• YouNoPub s'adapte aux téléphones et tablettes Android, avec le même fichier que pour la TV. Sur la TV, rien ne change.\n• Sur un téléphone : affichage vertical, menu et raccourcis à toucher, plein écran en tournant l'appareil.\n• Pendant la lecture, deux appuis à gauche ou à droite de la vidéo reculent ou avancent de 10 s.",
+  "versionCode": 9,
+  "versionName": "1.7.1",
+  "notes": "• Recherche à la télécommande : le menu ne reste plus ouvert. « Droite » en sort vers le champ de recherche, et « haut » depuis les résultats mène à ce champ.\n• Dans le champ de recherche vide, « gauche » ouvre le menu.",
   "history": [
+    {
+      "versionCode": 8,
+      "versionName": "1.7",
+      "notes": "• YouNoPub s'adapte aux téléphones et tablettes Android, avec le même fichier que pour la TV. Sur la TV, rien ne change.\n• Sur un téléphone : affichage vertical, menu et raccourcis à toucher, plein écran en tournant l'appareil.\n• Pendant la lecture, deux appuis à gauche ou à droite de la vidéo reculent ou avancent de 10 s."
+    },
     {
       "versionCode": 7,
       "versionName": "1.6",
