@@ -16,7 +16,7 @@ Lecteur vidéo pour Android TV, téléphones et tablettes Android, pour un usage
 - Qualité maximale réglable de 480p à 2160p, selon ce que la TV sait décoder
 - Vitesse de lecture et chapitres
 - Profils : un historique, des chaînes et des réglages pour chacun
-- Depuis un téléphone : envoi d'une vidéo, import depuis YouTube, sauvegarde et restauration
+- Depuis un téléphone : envoi d'une vidéo, télécommande, import depuis YouTube, sauvegarde et restauration
 - Reprise des vidéos commencées depuis l'accueil de la TV
 - Mises à jour depuis l'application
 
@@ -45,6 +45,7 @@ C'est la même application : elle choisit son affichage selon l'appareil. Ouvrez
 « Téléphone », dans le menu, affiche un QR code. Il ouvre une page servie par la TV, sur le même réseau :
 
 - chercher une vidéo ou coller un lien, puis la lancer sur la TV ou la garder dans « À regarder » ;
+- mettre en pause, avancer, choisir un chapitre et gérer la file d'attente pendant la lecture ;
 - importer les abonnements, « À regarder plus tard » et les playlists YouTube, à partir du fichier donné par [Google Takeout](https://takeout.google.com/takeout/custom/youtube) (seulement « abonnements » et « playlists ») ;
 - sauvegarder tous les profils dans un fichier, ou les restaurer, par exemple sur une autre TV.
 
@@ -66,7 +67,7 @@ Android refuse une mise à jour signée avec une autre clé que la version insta
 
 ## Publier une version
 
-Dans `version.json`, augmentez `versionCode` et `versionName`, écrivez les nouveautés dans `notes` et placez la version précédente en haut de `history`. Une fois ce changement sur `main`, l'action « APK » compile l'application et la met sur la branche `apk`, où les TV la trouvent.
+Dans `version.json`, augmentez `versionCode` et `versionName`, écrivez les nouveautés dans `notes` et placez la version précédente en haut de `history`. Une fois ce changement sur `main`, l'action « APK » compile l'application et la met sur la branche `apk`, où les TV la trouvent. Elle pose aussi le tag de la version, par exemple `1.8`.
 
 L'action signe l'APK avec le secret `RELEASE_KEYSTORE` du dépôt (Settings > Secrets and variables > Actions), le contenu en base64 de `release.jks`. Sans lui, rien n'est publié. Gardez une copie de cette clé : si elle est perdue, il faudra désinstaller l'application pour passer à une version signée avec une autre.
 

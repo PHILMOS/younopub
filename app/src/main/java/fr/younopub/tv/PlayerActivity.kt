@@ -71,6 +71,12 @@ class PlayerActivity : Activity() {
     /** Vidéos déjà lues ici : ne pas les reproposer évite de tourner en rond. */
     private val played = HashSet<String>()
 
+    /** Vidéos ajoutées à la suite depuis le téléphone : elles passent avant le reste de la liste, dans l'ordre d'ajout. */
+    private val requested = HashSet<String>()
+
+    /** Vidéos importées dont le titre a déjà été demandé pour le téléphone. */
+    private val titled = HashSet<String>()
+
     /** Vidéos enchaînées depuis la dernière touche pressée. */
     private var unattended = 0
     private var secondsLeft = 0
@@ -396,6 +402,74 @@ class PlayerActivity : Activity() {
         open(new)
     }
 
+    // --- Télécommande du téléphone ---
+
+    /** Ce que la page du téléphone affiche. */
+    fun state(): JSONObject {
+        val current = player
+        val next = upcoming().take(MAX_QUEUE).map(Details::of)
+        next.filter { it.title.isEmpty() && titled.add(it.url) }.forEach { Details.load(it, { !isDestroyed }) {} }
+        val marks = JSONArray()
+        chapters.forEach { marks.put(JSONObject().put("title", it.title).put("at", it.startTimeSeconds * 1000L)) }
+        return JSONObject()
+            .put("title", item.title)
+            .put("author", item.author)
+            .put("live", item.isLive)
+            .put("ended", isEnded)
+            .put("playing", current != null && !isEnded && current.playWhenReady)
+            .put("position", current?.currentPosition ?: 0)
+            .put("duration", current?.duration?.coerceAtLeast(0) ?: 0)
+            .put("next", suggestions().firstOrNull()?.let { Details.of(it).title } ?: JSONObject.NULL)
+            .put("chapters", marks)
+            .put("queue", JSONArray(next.map { it.toJson() }))
+    }
+
+    private val isEnded get() = upNext.visibility == View.VISIBLE
+
+    /** La suite de la liste, sans les vidéos suggérées. */
+    private fun upcoming() = queue.filter { it.url !in played }
+
+    /** Renvoie faux si la demande n'a pas de sens pour ce qui est à l'écran. */
+    fun command(name: String, value: String): Boolean {
+        unattended = 0
+        val current = player
+        when (name) {
+            "toggle" -> when {
+                isEnded -> return command("next", "")
+                current == null -> return false
+                else -> current.playWhenReady = !current.playWhenReady
+            }
+            "seek", "goto" -> {
+                val amount = value.toLongOrNull()
+                if (amount == null || current == null || isEnded || item.isLive || current.duration <= 0) return false
+                val target = if (name == "seek") current.currentPosition + amount else amount
+                current.seekTo(target.coerceIn(0, current.duration))
+            }
+            "next" -> open(suggestions().firstOrNull() ?: return false)
+            "pick" -> open(upcoming().firstOrNull { it.url == value } ?: return false)
+            "remove" -> changeQueue(queue.filter { it.url != value })
+            else -> return false
+        }
+        return true
+    }
+
+    /** Lit la vidéo après celle en cours et celles déjà demandées. */
+    fun playAfter(new: Item) {
+        unattended = 0
+        played -= new.url
+        val others = queue.filter { it.url != new.url }
+        val index = others.indexOfLast { it.url in requested } + 1
+        requested += new.url
+        changeQueue(others.take(index) + new + others.drop(index))
+    }
+
+    private fun changeQueue(new: List<Item>) {
+        queue = new
+        intent.putExtra(EXTRA_QUEUE, writeItems(queue))
+        // La suite est à l'écran : elle change aussi.
+        if (isEnded) showUpNext() else touch?.show(item, following(MAX_LISTED))
+    }
+
     private class Loaded(
         val item: Item,
         val sources: List<() -> MediaSource>,
@@ -405,7 +479,7 @@ class PlayerActivity : Activity() {
     )
 
     private fun suggestions(): List<Item> =
-        (queue.take(1) + related).filter { it.url !in played }.distinctBy { it.url }.take(MAX_SUGGESTIONS)
+        (upcoming().take(1) + related).filter { it.url !in played }.distinctBy { it.url }.take(MAX_SUGGESTIONS)
 
     /** Sous la vidéo, sur un téléphone : toute la liste en cours, puis les vidéos suggérées. */
     private fun following(max: Int): List<Item> =

@@ -18,7 +18,7 @@ import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * La page que le téléphone ouvre sur le même réseau : envoyer une vidéo, importer les listes de YouTube, sauvegarder.
+ * La page que le téléphone ouvre sur le même réseau : envoyer une vidéo, piloter la lecture, importer les listes de YouTube, sauvegarder.
  * Elle ne répond que lorsque l'application est à l'écran, et à qui connaît son adresse secrète.
  */
 object Phone : Application.ActivityLifecycleCallbacks {
@@ -101,14 +101,25 @@ object Phone : Application.ActivityLifecycleCallbacks {
         "GET info" -> json(
             Tasks.onMain { JSONObject().put("profile", Store.profile.name).put("follows", Store.follows.size) },
         )
+        // {} si aucune vidéo n'est à l'écran.
+        "GET state" -> json(Tasks.onMain { player?.state() ?: JSONObject() })
+        "POST control" -> {
+            val (name, value) = body.decodeToString().trim().split(' ', limit = 2) + ""
+            if (Tasks.onMain { player?.command(name, value) } == true) text(200, "")
+            else text(409, "Impossible pour le moment.")
+        }
+        "POST next" -> video(body)?.let { item ->
+            val full = complete(item)
+            if (Tasks.onMain { player?.playAfter(full) } != null) text(200, "Ajoutée à la suite.")
+            else text(409, "Aucune vidéo n'est en cours sur la TV.")
+        } ?: text(400, "Vidéo inconnue.")
         "POST find" -> find(body.decodeToString().trim())
         "POST play" -> video(body)?.let { item ->
             if (Tasks.onMain { play(item) }) text(200, "C'est parti sur la TV.")
             else text(409, "YouNoPub n'est plus à l'écran de la TV.")
         } ?: text(400, "Vidéo inconnue.")
         "POST later" -> video(body)?.let { item ->
-            // D'un lien, on ne connaît pas encore le titre.
-            val full = if (item.title.isEmpty()) Item.from(StreamInfo.getInfo(ServiceList.YouTube, item.url)) else item
+            val full = complete(item)
             Tasks.onMain {
                 if (!Store.isLater(full.url)) Store.toggleLater(full)
                 changed()
@@ -153,6 +164,10 @@ object Phone : Application.ActivityLifecycleCallbacks {
         return found[url] ?: Item(url, "", "", "", "", 0)
     }
 
+    /** D'un lien, on ne connaît pas encore le titre. Bloquant (réseau). */
+    private fun complete(item: Item): Item =
+        if (item.title.isEmpty()) Item.from(StreamInfo.getInfo(ServiceList.YouTube, item.url)) else item
+
     /** [name] : le nom du fichier, qui dit de quelle playlist est un CSV. */
     private fun import(name: String, body: ByteArray): Server.Response {
         val takeout = runCatching { Takeout.parse(body, name) }.getOrNull()
@@ -190,9 +205,11 @@ object Phone : Application.ActivityLifecycleCallbacks {
 
     // --- Sur le thread principal ---
 
+    private val player get() = (current as? PlayerActivity)?.takeIf { !it.isFinishing }
+
     private fun play(item: Item): Boolean {
         val screen = current ?: return false
-        if (screen is PlayerActivity && !screen.isFinishing) screen.playNow(item) else PlayerActivity.start(screen, item)
+        player?.playNow(item) ?: PlayerActivity.start(screen, item)
         return true
     }
 
