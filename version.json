@@ -1,8 +1,13 @@
 {
-  "versionCode": 9,
-  "versionName": "1.7.1",
-  "notes": "• Recherche à la télécommande : le menu ne reste plus ouvert. « Droite » en sort vers le champ de recherche, et « haut » depuis les résultats mène à ce champ.\n• Dans le champ de recherche vide, « gauche » ouvre le menu.",
+  "versionCode": 10,
+  "versionName": "1.8",
+  "notes": "• « À regarder plus tard » et vos playlists YouTube s'importent, avec le même fichier Google que vos abonnements : « Téléphone » dans le menu, puis « Importer depuis YouTube ».\n• « Mes playlists », dans le menu, les garde. Restez appuyé sur OK pour en supprimer une ou en retirer une vidéo.",
   "history": [
+    {
+      "versionCode": 9,
+      "versionName": "1.7.1",
+      "notes": "• Recherche à la télécommande : le menu ne reste plus ouvert. « Droite » en sort vers le champ de recherche, et « haut » depuis les résultats mène à ce champ.\n• Dans le champ de recherche vide, « gauche » ouvre le menu."
+    },
     {
       "versionCode": 8,
       "versionName": "1.7",

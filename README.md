@@ -7,6 +7,7 @@ Lecteur vidéo pour Android TV, téléphones et tablettes Android, pour un usage
 - Onglet Nouveautés : les dernières vidéos des chaînes suivies
 - Recherche de vidéos, de chaînes et de playlists, avec suggestions et dictée vocale si la TV la propose
 - Playlists des chaînes et liste « À regarder »
+- Import depuis YouTube : abonnements, « À regarder plus tard » et playlists
 - Onglets Musique, Jeux, Bandes-annonces et Direct
 - Chaînes suivies, historique et reprise de lecture, enregistrés sur l'appareil
 - Lecture enchaînée : la vidéo suivante de la playlist, sinon une vidéo suggérée
@@ -15,7 +16,7 @@ Lecteur vidéo pour Android TV, téléphones et tablettes Android, pour un usage
 - Qualité maximale réglable de 480p à 2160p, selon ce que la TV sait décoder
 - Vitesse de lecture et chapitres
 - Profils : un historique, des chaînes et des réglages pour chacun
-- Depuis un téléphone : envoi d'une vidéo, import des abonnements YouTube, sauvegarde et restauration
+- Depuis un téléphone : envoi d'une vidéo, import depuis YouTube, sauvegarde et restauration
 - Reprise des vidéos commencées depuis l'accueil de la TV
 - Mises à jour depuis l'application
 
@@ -44,8 +45,10 @@ C'est la même application : elle choisit son affichage selon l'appareil. Ouvrez
 « Téléphone », dans le menu, affiche un QR code. Il ouvre une page servie par la TV, sur le même réseau :
 
 - chercher une vidéo ou coller un lien, puis la lancer sur la TV ou la garder dans « À regarder » ;
-- importer les abonnements YouTube, à partir du fichier donné par [Google Takeout](https://takeout.google.com/takeout/custom/youtube) (seulement « abonnements ») ;
+- importer les abonnements, « À regarder plus tard » et les playlists YouTube, à partir du fichier donné par [Google Takeout](https://takeout.google.com/takeout/custom/youtube) (seulement « abonnements » et « playlists ») ;
 - sauvegarder tous les profils dans un fichier, ou les restaurer, par exemple sur une autre TV.
+
+L'export ne donne que l'identifiant des vidéos : leur titre et leur durée sont demandés à YouTube quand elles s'affichent. Une vidéo supprimée ou privée devient « Vidéo indisponible ». Importer deux fois le même fichier ne crée pas de doublon.
 
 La page ne répond que lorsque l'application est à l'écran. Son adresse contient une clé tirée au hasard : ne la donnez qu'aux personnes qui peuvent piloter la TV. La liaison n'est pas chiffrée, réservez-la à votre réseau.
 
@@ -116,7 +119,8 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | `Phone.kt` | Page du téléphone (`assets/phone.html`) et ses actions |
 | `PhoneActivity.kt` | QR code |
 | `Server.kt` | Petit serveur HTTP |
-| `Subscriptions.kt` | Lecture de l'export Google Takeout |
+| `Takeout.kt` | Lecture de l'export Google Takeout |
+| `Details.kt` | Titres des vidéos importées |
 | `ChannelNews.kt` | Flux RSS des chaînes, au-delà de 20 chaînes suivies |
 | `WatchNext.kt` | Vidéos commencées, sur l'accueil de la TV |
 | `Updater.kt` | Recherche, téléchargement et installation des mises à jour |

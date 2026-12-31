@@ -2,6 +2,8 @@ package fr.younopub.tv
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
@@ -47,6 +49,9 @@ object Store {
     private fun fileOf(id: Int) = files(if (id == 0) "younopub" else "younopub-$id")
 
     private fun load() {
+        flush()
+        lists.clear()
+        savedPlaylists = null
         prefs = fileOf(profile.id)
         progress = runCatching { JSONObject(prefs.getString("progress", null) ?: "{}") }.getOrElse { JSONObject() }
     }
@@ -84,14 +89,18 @@ object Store {
 
     // --- Sauvegarde ---
 
-    fun export() = Backup(
-        maxHeight,
-        profiles.indexOf(profile),
-        profiles.map { Backup.Entry(it.name, fileOf(it.id).all.filterValues { value -> value != null }) },
-    )
+    fun export(): Backup {
+        flush()
+        return Backup(
+            maxHeight,
+            profiles.indexOf(profile),
+            profiles.map { Backup.Entry(it.name, fileOf(it.id).all.filterValues { value -> value != null }) },
+        )
+    }
 
     /** Remplace toutes les données par celles de la sauvegarde. */
     fun restore(backup: Backup) {
+        flush()
         maxHeight = backup.maxHeight
         val old = profiles
         backup.profiles.forEachIndexed { id, entry ->
@@ -176,6 +185,81 @@ object Store {
         write("later", if (isLater(video.url)) others else others + video)
     }
 
+    /** Les playlists importées. */
+    val playlists: List<Playlist>
+        get() = savedPlaylists ?: runCatching { readPlaylists(prefs.getString("playlists", null) ?: "[]") }
+            .getOrElse { emptyList() }.also { savedPlaylists = it }
+
+    fun playlist(title: String): List<Item> = playlists.firstOrNull { it.title == title }?.videos.orEmpty()
+
+    fun deletePlaylist(title: String) = writePlaylists(playlists.filter { it.title != title })
+
+    fun removeFromPlaylist(title: String, video: Item) = writePlaylists(
+        playlists.map { list ->
+            if (list.title == title) list.copy(videos = list.videos.filter { it.url != video.url }) else list
+        },
+    )
+
+    /** Ajoute ce qui manque, sans rien retirer : le même export peut être importé deux fois. */
+    fun add(takeout: Takeout): Added {
+        val channels = follow(takeout.channels)
+        val known = later
+        val new = missing(known, takeout.later)
+        if (new.isNotEmpty()) write("later", known + new)
+
+        val all = playlists.associateByTo(LinkedHashMap()) { it.title }
+        val before = all.toMap()
+        for (list in takeout.playlists) {
+            val old = all[list.title]?.videos.orEmpty()
+            all[list.title] = Playlist(list.title, old + missing(old, list.videos))
+        }
+        val changed = all.values.count { it != before[it.title] }
+        if (changed > 0) writePlaylists(all.values.sortedBy { it.title.lowercase() })
+        return Added(channels, new.size, changed)
+    }
+
+    private fun missing(known: List<Item>, new: List<Item>): List<Item> {
+        val urls = known.mapTo(HashSet()) { it.url }
+        return new.filter { urls.add(it.url) }
+    }
+
+    /** Complète une vidéo importée, partout où elle est rangée. */
+    fun setDetails(video: Item) {
+        fun isBare(item: Item) = item.url == video.url && item.title.isEmpty()
+        fun fill(items: List<Item>) = items.map { if (isBare(it)) video else it }
+        if (later.any(::isBare)) {
+            lists["later"] = fill(later)
+            unsaved += "later"
+        }
+        if (playlists.any { it.videos.any(::isBare) }) {
+            savedPlaylists = playlists.map { it.copy(videos = fill(it.videos)) }
+            unsaved += "playlists"
+        }
+        // Les titres arrivent un par un : une seule écriture pour plusieurs.
+        saver.removeCallbacksAndMessages(null)
+        saver.postDelayed(::flush, 2000)
+    }
+
+    private fun flush() {
+        saver.removeCallbacksAndMessages(null)
+        if ("later" in unsaved) write("later", later)
+        if ("playlists" in unsaved) writePlaylists(playlists)
+    }
+
+    private fun writePlaylists(all: List<Playlist>) {
+        savedPlaylists = all
+        unsaved -= "playlists"
+        val array = JSONArray()
+        all.forEach { array.put(JSONObject().put("title", it.title).put("videos", toJson(it.videos))) }
+        prefs.edit().putString("playlists", array.toString()).apply()
+    }
+
+    internal fun readPlaylists(json: String): List<Playlist> {
+        val array = JSONArray(json)
+        return (0 until array.length()).map { array.getJSONObject(it) }
+            .map { Playlist(it.getString("title"), fromJson(it.getJSONArray("videos"))) }
+    }
+
     /** Dernières recherches, la plus récente d'abord. */
     val searches: List<String>
         get() = runCatching {
@@ -233,14 +317,25 @@ object Store {
     private fun writeProgress() =
         prefs.edit().putString("progress", progress.toString()).apply()
 
-    private fun read(key: String): List<Item> = runCatching {
-        val array = JSONArray(prefs.getString(key, null) ?: "[]")
-        (0 until array.length()).map { Item.fromJson(array.getJSONObject(it)) }
-    }.getOrElse { emptyList() }
+    /** Listes déjà lues : celles d'un import peuvent contenir des milliers de vidéos. */
+    private val lists = HashMap<String, List<Item>>()
+    private var savedPlaylists: List<Playlist>? = null
+
+    /** Listes complétées par [setDetails], pas encore enregistrées. */
+    private val unsaved = HashSet<String>()
+    private val saver = Handler(Looper.getMainLooper())
+
+    private fun read(key: String): List<Item> = lists.getOrPut(key) {
+        runCatching { fromJson(JSONArray(prefs.getString(key, null) ?: "[]")) }.getOrElse { emptyList() }
+    }
 
     private fun write(key: String, items: List<Item>) {
-        val array = JSONArray()
-        items.forEach { array.put(it.toJson()) }
-        prefs.edit().putString(key, array.toString()).apply()
+        lists[key] = items
+        unsaved -= key
+        prefs.edit().putString(key, toJson(items).toString()).apply()
     }
+
+    private fun fromJson(array: JSONArray) = (0 until array.length()).map { Item.fromJson(array.getJSONObject(it)) }
+
+    private fun toJson(items: List<Item>) = JSONArray().apply { items.forEach { put(it.toJson()) } }
 }

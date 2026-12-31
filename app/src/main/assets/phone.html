@@ -63,21 +63,21 @@
 </form>
 <ul id="results"></ul>
 
-<h2>Importer vos abonnements</h2>
-<p class="dim">Ils s'ajoutent aux chaînes déjà suivies. Votre compte Google n'est pas relié à la TV.</p>
+<h2>Importer depuis YouTube</h2>
+<p class="dim">Abonnements, « À regarder plus tard » et playlists s'ajoutent au profil choisi sur la TV, sans rien effacer. Votre compte Google n'est pas relié à la TV.</p>
 <details>
   <summary>Obtenir le fichier de Google</summary>
   <ol>
     <li>Ouvrez <a href="https://takeout.google.com/takeout/custom/youtube" target="_blank" rel="noopener">Google Takeout</a> avec votre compte YouTube.</li>
-    <li>Touchez « Toutes les données YouTube sont incluses » et ne gardez que « abonnements ».</li>
+    <li>Touchez « Toutes les données YouTube sont incluses » et ne gardez que « abonnements » et « playlists ».</li>
     <li>Créez l'exportation. Google envoie un e-mail quand elle est prête, souvent en quelques minutes.</li>
     <li>Téléchargez le fichier ZIP, revenez ici et choisissez-le.</li>
   </ol>
 </details>
-<label class="button">Choisir le fichier<input type="file" id="subscriptions"></label>
+<label class="button">Choisir le fichier<input type="file" id="import"></label>
 
 <h2>Sauvegarde</h2>
-<p class="dim">Tous les profils : historique, chaînes suivies, « À regarder » et réglages.</p>
+<p class="dim">Tous les profils : historique, chaînes suivies, « À regarder », playlists et réglages.</p>
 <div class="buttons">
   <a class="button" href="backup" download>Sauvegarder</a>
   <label class="button">Restaurer<input type="file" id="restore"></label>
@@ -171,21 +171,22 @@ $('search').onsubmit = event => {
   find($('query').value);
 };
 
+// path : une adresse, ou de quoi l'obtenir à partir du fichier.
 function onFile(id, path, waiting, accept) {
   $(id).onchange = async event => {
     const file = event.target.files[0];
     event.target.value = '';
     if (!file) return;
     if (file.size > MAX) {
-      return say("Ce fichier est trop gros. Pour l'export Google, ne gardez que « abonnements ».", true);
+      return say("Ce fichier est trop gros. Pour l'export Google, ne gardez que « abonnements » et « playlists ».", true);
     }
     if (accept && !accept()) return;
-    await send(path, waiting, file);
+    await send(typeof path === 'function' ? path(file) : path, waiting, file);
     refresh();
   };
 }
 
-onFile('subscriptions', 'subscriptions', 'Import en cours…');
+onFile('import', file => 'import/' + encodeURIComponent(file.name), 'Import en cours…');
 onFile('restore', 'restore', 'Restauration en cours…', () =>
   confirm("Remplacer tous les profils, l'historique et les réglages de la TV par ceux de ce fichier ?"));
 
