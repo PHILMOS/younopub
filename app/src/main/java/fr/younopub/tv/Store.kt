@@ -16,6 +16,9 @@ object Store {
     private const val MAX_HISTORY = 200
     private const val MAX_SEARCHES = 10
 
+    /** Listes où une vidéo importée peut être rangée avant que son titre soit connu. */
+    private val VIDEOS = listOf("later", "favorites")
+
     /** Sans les lettres et chiffres qui se ressemblent. */
     private const val KEY_LETTERS = "abcdefghjkmnpqrstuvwxyz23456789"
     val QUALITIES = listOf(480, 720, 1080, 1440, 2160)
@@ -132,6 +135,9 @@ object Store {
     /** À regarder plus tard, dans l'ordre d'ajout. */
     val later: List<Item> get() = read("later")
 
+    /** Le dernier ajouté d'abord. */
+    val favorites: List<Item> get() = read("favorites")
+
     fun addToHistory(item: Item) {
         val all = listOf(item) + history.filter { it.url != item.url }
         all.drop(MAX_HISTORY).forEach { clearProgress(it.url) }
@@ -185,6 +191,13 @@ object Store {
         write("later", if (isLater(video.url)) others else others + video)
     }
 
+    fun isFavorite(url: String) = favorites.any { it.url == url }
+
+    fun toggleFavorite(video: Item) {
+        val others = favorites.filter { it.url != video.url }
+        write("favorites", if (isFavorite(video.url)) others else listOf(video) + others)
+    }
+
     /** Les playlists importées. */
     val playlists: List<Playlist>
         get() = savedPlaylists ?: runCatching { readPlaylists(prefs.getString("playlists", null) ?: "[]") }
@@ -227,9 +240,9 @@ object Store {
     fun setDetails(video: Item) {
         fun isBare(item: Item) = item.url == video.url && item.title.isEmpty()
         fun fill(items: List<Item>) = items.map { if (isBare(it)) video else it }
-        if (later.any(::isBare)) {
-            lists["later"] = fill(later)
-            unsaved += "later"
+        for (key in VIDEOS) if (read(key).any(::isBare)) {
+            lists[key] = fill(read(key))
+            unsaved += key
         }
         if (playlists.any { it.videos.any(::isBare) }) {
             savedPlaylists = playlists.map { it.copy(videos = fill(it.videos)) }
@@ -242,7 +255,7 @@ object Store {
 
     private fun flush() {
         saver.removeCallbacksAndMessages(null)
-        if ("later" in unsaved) write("later", later)
+        for (key in VIDEOS) if (key in unsaved) write(key, read(key))
         if ("playlists" in unsaved) writePlaylists(playlists)
     }
 

@@ -5,6 +5,7 @@
     <string name="tab_search">Recherche</string>
     <string name="tab_news">Nouveautés</string>
     <string name="tab_later">À regarder</string>
+    <string name="tab_favorites">Favoris</string>
     <string name="tab_playlists">Mes playlists</string>
     <string name="tab_follows">Mes chaînes</string>
     <string name="tab_history">Historique</string>
@@ -63,9 +64,13 @@
     <string name="up_next">À suivre</string>
     <string name="up_next_countdown">À suivre dans %1$d s</string>
     <string name="empty_later">Aucune vidéo de côté. Restez appuyé sur OK sur une vidéo pour la garder ici, ou importez « À regarder plus tard » de YouTube avec « Téléphone », dans le menu.</string>
+    <string name="empty_favorites">Aucun favori. Pendant une vidéo, choisissez le cœur en haut à droite, ou restez appuyé sur OK sur une vidéo.</string>
     <string name="empty_search">Appuyez sur OK sur le champ de recherche pour écrire, ou choisissez une recherche récente.</string>
     <string name="empty_news">Aucune vidéo. Suivez des chaînes pour voir ici ce qu\'elles publient : restez appuyé sur OK sur une vidéo, ou importez vos abonnements avec « Téléphone », dans le menu.</string>
     <string name="empty_playlists">Cette chaîne n\'a pas de playlist.</string>
+    <string name="favorite">Favori</string>
+    <string name="menu_favorite">Ajouter aux favoris</string>
+    <string name="menu_not_favorite">Retirer des favoris</string>
     <string name="menu_later">Regarder plus tard</string>
     <string name="menu_not_later">Retirer de « À regarder »</string>
     <string name="menu_not_in_playlist">Retirer de la playlist</string>
@@ -77,7 +82,7 @@
     <string name="profile_name">Nom du profil</string>
     <string name="profile_rename">Renommer « %1$s »</string>
     <string name="profile_delete">Supprimer « %1$s »</string>
-    <string name="profile_delete_help">Son historique, ses chaînes suivies et ses réglages seront effacés.</string>
+    <string name="profile_delete_help">Son historique, ses chaînes suivies, ses favoris et ses réglages seront effacés.</string>
     <string name="cancel">Annuler</string>
     <string name="save">Enregistrer</string>
     <string name="delete">Supprimer</string>

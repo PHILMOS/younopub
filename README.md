@@ -6,6 +6,7 @@ Lecteur vidéo pour Android TV, téléphones et tablettes Android, pour un usage
 
 - Onglet Nouveautés : les dernières vidéos des chaînes suivies
 - Recherche de vidéos, de chaînes et de playlists, avec suggestions et dictée vocale si la TV la propose
+- Favoris : le cœur, pendant la lecture ou dans le menu d'une vidéo
 - Playlists des chaînes et liste « À regarder »
 - Import depuis YouTube : abonnements, « À regarder plus tard » et playlists
 - Onglets Musique, Jeux, Bandes-annonces et Direct
@@ -86,7 +87,7 @@ L'APK se trouve dans `app/build/outputs/apk/release/`. Sans `release.jks` à la 
 | Touche | Effet |
 | --- | --- |
 | OK | Lire la vidéo ou ouvrir la chaîne |
-| OK maintenu | Menu : suivre la chaîne, regarder plus tard, lire depuis le début, retirer de l'historique |
+| OK maintenu | Menu : ajouter aux favoris, suivre la chaîne, regarder plus tard, lire depuis le début, retirer de l'historique |
 | Gauche / droite pendant la lecture | Reculer / avancer de 10 s |
 | Gauche au bord de la grille | Ouvrir le menu |
 | Retour | Masquer les commandes, revenir à l'écran précédent, puis ouvrir le menu ; dans le menu, quitter |

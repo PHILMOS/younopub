@@ -45,6 +45,9 @@ class PlayerActivity : Activity() {
     private lateinit var topBar: View
     private lateinit var chaptersButton: View
     private lateinit var speedButton: TextView
+
+    /** Sur un téléphone, il y en a un autre sous la vidéo. */
+    private lateinit var hearts: List<View>
     private lateinit var error: TextView
     private lateinit var loading: View
     private lateinit var upNext: View
@@ -122,6 +125,13 @@ class PlayerActivity : Activity() {
         speedButton = findViewById(R.id.speed)
         chaptersButton.setOnClickListener { showChapters() }
         speedButton.setOnClickListener { showSpeeds() }
+        hearts = listOfNotNull(findViewById(R.id.favorite), findViewById(R.id.details_favorite))
+        hearts.forEach { heart ->
+            heart.setOnClickListener {
+                Store.toggleFavorite(item)
+                refreshButtons()
+            }
+        }
         view.setShowSubtitleButton(true)
         view.setShowNextButton(false)
         view.setShowPreviousButton(false)
@@ -231,6 +241,7 @@ class PlayerActivity : Activity() {
                     item = it.item.copy(url = item.url)
                     intent.putExtra(EXTRA_ITEM, item.toJson().toString())
                     title.text = item.title
+                    refreshButtons()
                 }
                 if (it.sources.isEmpty()) {
                     showError(getString(R.string.no_stream))
@@ -356,12 +367,19 @@ class PlayerActivity : Activity() {
         }
     }
 
-    // --- Chapitres et vitesse ---
+    // --- Favori, chapitres et vitesse ---
 
     private fun refreshButtons() {
         chaptersButton.visibility = if (chapters.isEmpty()) View.GONE else View.VISIBLE
         speedButton.visibility = if (item.isLive) View.GONE else View.VISIBLE
         speedButton.text = getString(R.string.speed_button, speedName(speed))
+        val isFavorite = Store.isFavorite(item.url)
+        for (heart in hearts) {
+            // D'un lien, le titre n'est pas encore connu.
+            heart.visibility = if (item.title.isEmpty()) View.GONE else View.VISIBLE
+            heart.isActivated = isFavorite
+            heart.contentDescription = getString(if (isFavorite) R.string.menu_not_favorite else R.string.menu_favorite)
+        }
     }
 
     private fun speedName(speed: Float) = NumberFormat.getInstance(Locale.FRENCH).format(speed)

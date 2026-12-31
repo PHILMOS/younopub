@@ -164,7 +164,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Remet à jour l'historique ou « À regarder » après un changement. */
+    /** Remet à jour une liste gardée sur l'appareil après un changement. */
     private fun refreshLocal() {
         val current = screen ?: return
         val items = current.local?.invoke() ?: return
@@ -402,6 +402,9 @@ class MainActivity : Activity() {
         val laterItem = addTab(R.drawable.menu_later, R.string.tab_later) {
             local(R.string.tab_later, R.string.empty_later, isQueue = true) { Store.later }
         }
+        addTab(R.drawable.heart_outline, R.string.tab_favorites) {
+            local(R.string.tab_favorites, R.string.empty_favorites, isQueue = true) { Store.favorites }
+        }
         addTab(R.drawable.menu_playlists, R.string.tab_playlists) {
             local(R.string.tab_playlists, R.string.empty_my_playlists) { Store.playlists.map(Item::from) }
         }
@@ -625,6 +628,12 @@ class MainActivity : Activity() {
             actions += R.string.menu_play to {
                 Store.clearProgress(item.url)
                 PlayerActivity.start(this, item, following(item))
+            }
+            actions += (if (Store.isFavorite(item.url)) R.string.menu_not_favorite else R.string.menu_favorite) to {
+                Store.toggleFavorite(item)
+                refreshLocal()
+                // Le cœur de la carte, dans toutes les listes.
+                adapter.notifyDataSetChanged()
             }
             actions += (if (Store.isLater(item.url)) R.string.menu_not_later else R.string.menu_later) to {
                 Store.toggleLater(item)
