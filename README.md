@@ -13,6 +13,10 @@ Lecteur vidéo pour Android TV, pour un usage personnel. Il lit les vidéos YouT
 - Sous-titres
 - Saut automatique des sponsors, des intros, des génériques de fin et des « abonnez-vous » signalés par la communauté [SponsorBlock](https://sponsor.ajay.app)
 - Qualité maximale réglable de 480p à 2160p, selon ce que la TV sait décoder
+- Vitesse de lecture et chapitres
+- Profils : un historique, des chaînes et des réglages pour chacun
+- Depuis un téléphone : envoi d'une vidéo, import des abonnements YouTube, sauvegarde et restauration
+- Reprise des vidéos commencées depuis l'accueil de la TV
 - Mises à jour depuis l'application
 
 ## Installer sur la TV
@@ -25,6 +29,22 @@ Depuis un ordinateur, une fois le débogage réseau activé dans les options pou
 adb connect IP_DE_LA_TV:5555
 adb install -r younopub.apk
 ```
+
+## Depuis un téléphone
+
+« Téléphone », dans le menu, affiche un QR code. Il ouvre une page servie par la TV, sur le même réseau :
+
+- chercher une vidéo ou coller un lien, puis la lancer sur la TV ou la garder dans « À regarder » ;
+- importer les abonnements YouTube, à partir du fichier donné par [Google Takeout](https://takeout.google.com/takeout/custom/youtube) (seulement « abonnements ») ;
+- sauvegarder tous les profils dans un fichier, ou les restaurer, par exemple sur une autre TV.
+
+La page ne répond que lorsque l'application est à l'écran. Son adresse contient une clé tirée au hasard : ne la donnez qu'aux personnes qui peuvent piloter la TV. La liaison n'est pas chiffrée, réservez-la à votre réseau.
+
+Pour envoyer une vidéo depuis le menu « Partager » d'un iPhone, un raccourci peut ouvrir l'adresse de la page suivie de `?v=` et du lien.
+
+## Accueil de la TV
+
+Les vidéos commencées du profil choisi sont proposées à la ligne « Regarder la suite » d'Android TV. Sur Google TV, cette ligne peut être réservée aux partenaires de Google : elles n'y apparaissent alors pas.
 
 ## Mettre à jour
 
@@ -78,7 +98,14 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | `MainActivity.kt` | Grille, onglets, recherche, menus, réglages |
 | `SideMenu.kt` | Menu à gauche |
 | `Cards.kt` | Contenu d'une carte |
-| `Store.kt` | Historique, listes, réglages |
+| `Store.kt` | Profils, historique, listes, réglages |
+| `Backup.kt` | Fichier de sauvegarde |
+| `Phone.kt` | Page du téléphone (`assets/phone.html`) et ses actions |
+| `PhoneActivity.kt` | QR code |
+| `Server.kt` | Petit serveur HTTP |
+| `Subscriptions.kt` | Lecture de l'export Google Takeout |
+| `ChannelNews.kt` | Flux RSS des chaînes, au-delà de 20 chaînes suivies |
+| `WatchNext.kt` | Vidéos commencées, sur l'accueil de la TV |
 | `Updater.kt` | Recherche, téléchargement et installation des mises à jour |
 | `UpdateActivity.kt` | Écran des nouveautés |
 | `tools/publish.sh` | Publication d'une version sur la branche `apk` |

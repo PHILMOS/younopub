@@ -106,7 +106,7 @@ class PlaylistFeed(private val playlist: Item) : Feed() {
 /** Les dernières vidéos de toutes les chaînes suivies, de la plus récente à la plus ancienne. */
 class NewsFeed(
     private val channels: List<Item>,
-    private val videos: (Item) -> List<Item> = { ChannelFeed(it).first().items },
+    private val videos: (Item) -> List<Item> = if (channels.size > MANY) ::latest else ::complete,
 ) : Feed() {
     override fun first(): FeedPage {
         val urls = channels.map { it.url }
@@ -120,7 +120,8 @@ class NewsFeed(
         if (results.isNotEmpty() && results.all { it.isFailure }) results.first().getOrThrow()
 
         val page = FeedPage(merge(results.map { it.getOrDefault(emptyList()) }), null)
-        if (results.all { it.isSuccess }) cached = Cached(urls, System.nanoTime(), page)
+        // Dans une longue liste, il y a souvent une chaîne supprimée.
+        if (results.count { it.isFailure } * 10 <= results.size) cached = Cached(urls, System.nanoTime(), page)
         return page
     }
 
@@ -128,14 +129,22 @@ class NewsFeed(
 
     companion object {
         private const val MAX = 200
+
+        /** Au-delà, la page complète de chaque chaîne serait trop longue à attendre. */
+        private const val MANY = 20
         private const val CACHE_NS = 10 * 60 * 1_000_000_000L
 
         // À part : attendre ces requêtes depuis Tasks pourrait occuper toutes ses places.
-        private val pool = Executors.newFixedThreadPool(6)
+        private val pool = Executors.newFixedThreadPool(8)
 
         /** Revenir sur l'onglet ne redemande pas toutes les chaînes. */
         @Volatile
         private var cached: Cached? = null
+
+        private fun complete(channel: Item) = ChannelFeed(channel).first().items
+
+        private fun latest(channel: Item) =
+            runCatching { ChannelNews.fetch(channel) }.getOrElse { complete(channel) }
 
         /** Les vidéos sans date vont à la fin, les annonces de vidéos à venir sont écartées. */
         internal fun merge(lists: List<List<Item>>, now: Long = System.currentTimeMillis()): List<Item> =

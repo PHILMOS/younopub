@@ -11,19 +11,40 @@
         android:layout_height="match_parent"
         app:show_buffering="when_playing" />
 
-    <TextView
-        android:id="@+id/video_title"
+    <LinearLayout
+        android:id="@+id/top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#99000000"
-        android:ellipsize="end"
-        android:maxLines="2"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="40dp"
         android:paddingTop="24dp"
         android:paddingEnd="40dp"
-        android:paddingBottom="12dp"
-        android:textColor="@color/text"
-        android:textSize="20sp" />
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/video_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="24dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/text"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/chapters"
+            style="@style/Tab"
+            android:text="@string/chapters"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/speed"
+            style="@style/Tab"
+            android:layout_marginEnd="0dp" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/up_next"
