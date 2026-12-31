@@ -12,7 +12,7 @@ val releaseKey = rootProject.file("release.jks")
 
 // Si la lecture casse, c'est presque toujours cette version qu'il faut monter :
 // https://github.com/TeamNewPipe/NewPipeExtractor/releases
-val extractorVersion = "v0.27.2"
+val extractorVersion = "v0.27.3"
 val media3Version = "1.11.2"
 
 kotlin {
