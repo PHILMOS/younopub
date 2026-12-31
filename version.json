@@ -1,8 +1,13 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "notes": "• « Quitter », en bas du menu, ferme l'application.\n• Les nouvelles versions sont proposées plus vite : l'application les cherche à chaque ouverture.",
+  "versionCode": 6,
+  "versionName": "1.5",
+  "notes": "• Nouvelle icône : un bouclier rouge autour du bouton de lecture, et le nom de l'application sur l'accueil de la TV.",
   "history": [
+    {
+      "versionCode": 5,
+      "versionName": "1.4",
+      "notes": "• « Quitter », en bas du menu, ferme l'application.\n• Les nouvelles versions sont proposées plus vite : l'application les cherche à chaque ouverture."
+    },
     {
       "versionCode": 4,
       "versionName": "1.3",

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un bouclier, comme les bloqueurs de publicité, autour du bouton de lecture -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.82" android:scaleY="0.82">
+        <path android:fillColor="#FF4D4D" android:pathData="M54,22C46,28 36,31 27,31.5V53C27,69 38,80.5 54,87C70,80.5 81,69 81,53V31.5C72,31 62,28 54,22Z" />
+        <path android:fillColor="#DB2B3F" android:pathData="M54,22C62,28 72,31 81,31.5V53C81,69 70,80.5 54,87Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M47.5,40.6L66,51.4Q68.6,53 66,54.6L47.5,65.4Q44.5,67 44.5,63.6V42.4Q44.5,39 47.5,40.6Z" />
+    </group>
+</vector>
