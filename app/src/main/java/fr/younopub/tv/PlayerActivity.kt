@@ -418,7 +418,7 @@ class PlayerActivity : Activity() {
         view.useController = false
         topBar.visibility = View.GONE
         upNext.visibility = View.VISIBLE
-        if (isTouch) findViewById<TextView>(R.id.up_next_name).text = items.first().title else showCards(items)
+        if (isTouch) findViewById<TextView>(R.id.up_next_name).text = Details.of(items.first()).title else showCards(items)
         if (Store.autoplay && unattended < MAX_UNATTENDED) {
             secondsLeft = COUNTDOWN_SECONDS
             countdown.run()

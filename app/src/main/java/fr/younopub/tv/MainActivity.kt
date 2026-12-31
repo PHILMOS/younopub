@@ -62,6 +62,8 @@ class MainActivity : Activity() {
         val channel: Item? = null,
         val isSearch: Boolean = false,
         val isNews: Boolean = false,
+        /** Le nom de la playlist importée dont ce sont les vidéos. */
+        val playlist: String? = null,
     )
 
     /** Écrans précédents, pour le bouton Retour. */
@@ -400,6 +402,9 @@ class MainActivity : Activity() {
         val laterItem = addTab(R.drawable.menu_later, R.string.tab_later) {
             local(R.string.tab_later, R.string.empty_later, isQueue = true) { Store.later }
         }
+        addTab(R.drawable.menu_playlists, R.string.tab_playlists) {
+            local(R.string.tab_playlists, R.string.empty_my_playlists) { Store.playlists.map(Item::from) }
+        }
         addTab(R.drawable.menu_history, R.string.tab_history) {
             local(R.string.tab_history, R.string.empty_history) { Store.history }
         }
@@ -531,8 +536,12 @@ class MainActivity : Activity() {
         ChannelFeed(channel, ChannelTabs.PLAYLISTS),
     )
 
-    private fun playlist(item: Item) =
-        Screen(item.title, getString(R.string.empty_results), PlaylistFeed(item), isQueue = true)
+    private fun playlist(item: Item): Screen {
+        val empty = getString(R.string.empty_results)
+        if (!item.isImported) return Screen(item.title, empty, PlaylistFeed(item), isQueue = true)
+        val read = { Store.playlist(item.title) }
+        return Screen(item.title, empty, LocalFeed(read), local = read, isQueue = true, playlist = item.title)
+    }
 
     private fun open(target: Screen) {
         val current = screen
@@ -598,7 +607,7 @@ class MainActivity : Activity() {
     }
 
     private fun select(position: Int) {
-        val item = adapter.getItem(position)
+        val item = Details.of(adapter.getItem(position))
         when {
             item.isChannel -> open(channel(item))
             item.isPlaylist -> open(playlist(item))
@@ -607,9 +616,10 @@ class MainActivity : Activity() {
     }
 
     private fun following(item: Item): List<Item> =
-        if (screen?.isQueue == true) adapter.after(item) else emptyList()
+        if (screen?.isQueue == true) adapter.after(item).filter { it.title != Details.UNAVAILABLE } else emptyList()
 
-    private fun showMenu(item: Item) {
+    private fun showMenu(card: Item) {
+        val item = Details.of(card)
         val actions = ArrayList<Pair<Int, () -> Unit>>()
         if (item.isVideo) {
             actions += R.string.menu_play to {
@@ -620,7 +630,14 @@ class MainActivity : Activity() {
                 Store.toggleLater(item)
                 refreshLocal()
             }
+            screen?.playlist?.let { list ->
+                actions += R.string.menu_not_in_playlist to {
+                    Store.removeFromPlaylist(list, item)
+                    refreshLocal()
+                }
+            }
         }
+        if (item.isImported) actions += R.string.menu_delete_playlist to { confirmDelete(item) }
         if (item.authorUrl.isNotEmpty()) {
             val target = if (item.isChannel) item else Item.channel(item.authorUrl, item.author, item.thumb)
             val followed = Store.isFollowed(target.url)
@@ -651,6 +668,18 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun confirmDelete(playlist: Item) {
+        AlertDialog.Builder(this)
+            .setTitle(playlist.title)
+            .setMessage(R.string.playlist_delete_help)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                Store.deletePlaylist(playlist.title)
+                refreshLocal()
+            }
+            .show()
+    }
+
     // --- Cartes ---
 
     private inner class CardAdapter : BaseAdapter() {
@@ -668,7 +697,7 @@ class MainActivity : Activity() {
             notifyDataSetChanged()
         }
 
-        fun after(item: Item): List<Item> = items.drop(items.indexOf(item) + 1).filter { it.isVideo }
+        fun after(item: Item): List<Item> = items.drop(items.indexOfFirst { it.url == item.url } + 1).filter { it.isVideo }
 
         override fun getCount() = items.size
         override fun getItem(position: Int) = items[position]
@@ -690,7 +719,7 @@ class MainActivity : Activity() {
             val item = items[position]
             bindCard(view, item)
             view.findViewById<View>(R.id.more)?.apply {
-                visibility = if (item.authorUrl.isEmpty() && !item.isVideo) View.GONE else View.VISIBLE
+                visibility = if (item.authorUrl.isEmpty() && !item.isVideo && !item.isImported) View.GONE else View.VISIBLE
                 setOnClickListener { showMenu(item) }
             }
             return view

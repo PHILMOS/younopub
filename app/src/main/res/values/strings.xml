@@ -5,6 +5,7 @@
     <string name="tab_search">Recherche</string>
     <string name="tab_news">Nouveautés</string>
     <string name="tab_later">À regarder</string>
+    <string name="tab_playlists">Mes playlists</string>
     <string name="tab_follows">Mes chaînes</string>
     <string name="tab_history">Historique</string>
     <string name="tab_music">Musique</string>
@@ -12,6 +13,8 @@
     <string name="tab_movies">Bandes-annonces</string>
     <string name="tab_live">Direct</string>
     <string name="empty_follows">Aucune chaîne suivie. Restez appuyé sur OK sur une vidéo pour suivre sa chaîne, ou importez vos abonnements avec « Téléphone », dans le menu.</string>
+    <string name="empty_my_playlists">Aucune playlist. Importez celles de votre compte YouTube avec « Téléphone », dans le menu.</string>
+    <string name="loading_title">Chargement du titre…</string>
     <string name="empty_history">Aucune vidéo regardée pour le moment.</string>
     <string name="empty_results">Aucun résultat.</string>
     <string name="error">Échec : %1$s\n\nAppuyez sur OK dans le menu pour réessayer.</string>
@@ -59,12 +62,15 @@
     <string name="playlists_of">%1$s : playlists</string>
     <string name="up_next">À suivre</string>
     <string name="up_next_countdown">À suivre dans %1$d s</string>
-    <string name="empty_later">Aucune vidéo de côté. Restez appuyé sur OK sur une vidéo pour la garder ici.</string>
+    <string name="empty_later">Aucune vidéo de côté. Restez appuyé sur OK sur une vidéo pour la garder ici, ou importez « À regarder plus tard » de YouTube avec « Téléphone », dans le menu.</string>
     <string name="empty_search">Appuyez sur OK sur le champ de recherche pour écrire, ou choisissez une recherche récente.</string>
     <string name="empty_news">Aucune vidéo. Suivez des chaînes pour voir ici ce qu\'elles publient : restez appuyé sur OK sur une vidéo, ou importez vos abonnements avec « Téléphone », dans le menu.</string>
     <string name="empty_playlists">Cette chaîne n\'a pas de playlist.</string>
     <string name="menu_later">Regarder plus tard</string>
     <string name="menu_not_later">Retirer de « À regarder »</string>
+    <string name="menu_not_in_playlist">Retirer de la playlist</string>
+    <string name="menu_delete_playlist">Supprimer la playlist</string>
+    <string name="playlist_delete_help">Elle sera supprimée de YouNoPub seulement. Votre compte YouTube ne change pas.</string>
     <string name="profiles">Profils</string>
     <string name="profile_who">Qui regarde ?</string>
     <string name="profile_add">Ajouter un profil</string>
@@ -81,7 +87,7 @@
     <string name="speed_value">%1$s×</string>
     <string name="phone">Téléphone</string>
     <string name="phone_title">YouNoPub sur votre téléphone</string>
-    <string name="phone_help">1. Connectez le téléphone au même Wi-Fi que la TV.\n2. Visez ce code avec l\'appareil photo, puis ouvrez le lien.\n\nVous pourrez lancer une vidéo sur la TV, importer vos abonnements YouTube, sauvegarder vos données ou les restaurer.\n\nGardez la page dans vos favoris : elle marche tant que YouNoPub est à l\'écran.</string>
+    <string name="phone_help">1. Connectez le téléphone au même Wi-Fi que la TV.\n2. Visez ce code avec l\'appareil photo, puis ouvrez le lien.\n\nVous pourrez lancer une vidéo sur la TV, importer vos abonnements et vos playlists YouTube, sauvegarder vos données ou les restaurer.\n\nGardez la page dans vos favoris : elle marche tant que YouNoPub est à l\'écran.</string>
     <string name="phone_address">Sans appareil photo, tapez %1$s</string>
     <string name="phone_offline">La TV n\'est pas reliée à un réseau local.</string>
 
@@ -90,8 +96,8 @@
     <string name="more">Plus d\'actions</string>
     <string name="up_next_play">Lire</string>
     <string name="data">Importer et sauvegarder</string>
-    <string name="data_import">Importer vos abonnements YouTube</string>
-    <string name="data_import_help">Demandez à Google Takeout le fichier de vos abonnements : ne gardez que « abonnements » dans les données YouTube. Google envoie un e-mail quand il est prêt.\n\nTéléchargez-le, puis choisissez-le ici. Les chaînes s\'ajoutent à celles déjà suivies.</string>
+    <string name="data_import">Importer depuis YouTube</string>
+    <string name="data_import_help">Abonnements, « À regarder plus tard » et playlists : demandez-les à Google Takeout, en ne gardant que « abonnements » et « playlists » dans les données YouTube. Google envoie un e-mail quand le fichier est prêt.\n\nTéléchargez le ZIP, puis choisissez-le ici. Tout s\'ajoute au profil choisi, sans rien effacer.</string>
     <string name="data_takeout">Google Takeout</string>
     <string name="data_choose">Choisir le fichier</string>
     <string name="data_save">Sauvegarder tous les profils</string>
@@ -100,13 +106,9 @@
     <string name="data_replace">Remplacer</string>
     <string name="data_saved">Sauvegarde enregistrée.</string>
     <string name="data_restored">Sauvegarde restaurée.</string>
-    <string name="data_no_channels">aucun abonnement dedans. Il faut le ZIP reçu de Google, ou abonnements.csv</string>
+    <string name="data_nothing">rien à importer dedans. Il faut le ZIP reçu de Google, avec « abonnements » ou « playlists »</string>
     <string name="data_unreadable">Ce fichier n\'est pas une sauvegarde lisible. Rien n\'a été changé.</string>
     <string name="data_refused">Fichier refusé : %1$s.</string>
     <string name="data_failed">Impossible de lire ou d\'écrire ce fichier.</string>
     <string name="data_no_files">Aucune application de fichiers sur cet appareil.</string>
-    <plurals name="data_imported">
-        <item quantity="one">%1$d chaîne ajoutée.</item>
-        <item quantity="other">%1$d chaînes ajoutées.</item>
-    </plurals>
 </resources>

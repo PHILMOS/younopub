@@ -24,7 +24,7 @@ abstract class Feed {
 }
 
 class LocalFeed(private val read: () -> List<Item>) : Feed() {
-    override fun first() = FeedPage(read(), null)
+    override fun first() = FeedPage(Tasks.onMain(read), null)
 }
 
 class SearchFeed(query: String) : Feed() {

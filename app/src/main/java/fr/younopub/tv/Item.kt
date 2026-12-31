@@ -27,6 +27,9 @@ data class Item(
 ) {
     val isVideo get() = !isChannel && !isPlaylist
 
+    /** Une playlist importée, à lire dans [Store] et non sur YouTube. */
+    val isImported get() = isPlaylist && url.startsWith(IMPORTED)
+
     fun toJson(): JSONObject = JSONObject()
         .put("url", url)
         .put("title", title)
@@ -38,6 +41,19 @@ data class Item(
         .put("channel", isChannel)
 
     companion object {
+        private const val IMPORTED = "playlist:"
+
+        fun from(playlist: Playlist) = Item(
+            url = IMPORTED + playlist.title,
+            title = playlist.title,
+            author = "",
+            authorUrl = "",
+            thumb = playlist.videos.firstOrNull()?.thumb.orEmpty(),
+            durationSec = 0,
+            isPlaylist = true,
+            count = playlist.videos.size.toLong(),
+        )
+
         fun fromJson(o: JSONObject) = Item(
             url = o.getString("url"),
             title = o.optString("title"),

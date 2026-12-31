@@ -4,12 +4,13 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.widget.Toast
 import org.json.JSONException
 import java.io.IOException
 import java.time.LocalDate
 
-/** Sur un téléphone : importer les abonnements, sauvegarder et restaurer avec les fichiers de l'appareil. */
+/** Sur un téléphone : importer les listes de YouTube, sauvegarder et restaurer avec les fichiers de l'appareil. */
 class DataFiles(private val activity: Activity) {
     fun showMenu() {
         AlertDialog.Builder(activity)
@@ -62,13 +63,13 @@ class DataFiles(private val activity: Activity) {
                 val json = Store.export().toJson()
                 Tasks.run({ write(uri, json) }) { result -> tell(result.map { activity.getString(R.string.data_saved) }) }
             }
-            IMPORT -> Tasks.run({ Subscriptions.parse(read(uri)) }) { result ->
+            IMPORT -> Tasks.run({ Takeout.parse(read(uri), nameOf(uri)) }) { result ->
                 tell(
-                    result.mapCatching { channels ->
-                        require(channels.isNotEmpty()) { activity.getString(R.string.data_no_channels) }
-                        val added = Store.follow(channels)
+                    result.mapCatching { takeout ->
+                        require(!takeout.isEmpty) { activity.getString(R.string.data_nothing) }
+                        val added = Store.add(takeout)
                         Phone.changed()
-                        activity.resources.getQuantityString(R.plurals.data_imported, added, added)
+                        added.toString()
                     },
                 )
             }
@@ -91,6 +92,10 @@ class DataFiles(private val activity: Activity) {
             }
             .show()
     }
+
+    private fun nameOf(uri: Uri): String =
+        activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty()
 
     private fun read(uri: Uri): ByteArray =
         activity.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IOException()

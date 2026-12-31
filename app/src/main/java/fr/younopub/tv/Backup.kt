@@ -28,7 +28,7 @@ class Backup(val maxHeight: Int, val current: Int, val profiles: List<Entry>) {
         private const val FORMAT = 1
         private val LISTS = setOf("history", "follows", "later")
         private val FLAGS = Skip.entries.map { it.key } + "autoplay"
-        private val KEYS = LISTS + FLAGS + setOf("searches", "progress", "subtitles")
+        private val KEYS = LISTS + FLAGS + setOf("searches", "progress", "subtitles", "playlists")
 
         /** Vérifie tout avant de rendre la sauvegarde : un fichier abîmé ne doit rien effacer. */
         fun parse(json: String): Backup {
@@ -53,6 +53,7 @@ class Backup(val maxHeight: Int, val current: Int, val profiles: List<Entry>) {
                     (0 until list.length()).forEach { Item.fromJson(list.getJSONObject(it)) }
                 }
                 "searches" -> JSONArray(text)
+                "playlists" -> Store.readPlaylists(text)
                 "progress" -> JSONObject(text)
             }
             return text

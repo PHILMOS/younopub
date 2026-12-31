@@ -6,11 +6,19 @@ import android.widget.ProgressBar
 import android.widget.TextView
 
 /** Remplit une carte (`item_card.xml` et ses variantes), dans la grille comme autour du lecteur. */
-fun bindCard(view: View, item: Item) {
+fun bindCard(view: View, card: Item) {
+    val item = Details.of(card)
     val context = view.context
     val thumb = view.findViewById<ImageView>(R.id.thumb)
     if (item.isChannel && item.thumb.isEmpty()) Avatars.load(item.url, thumb) else Thumbs.load(item.thumb, thumb)
-    view.findViewById<TextView>(R.id.name).text = item.title
+    val name = view.findViewById<TextView>(R.id.name)
+    name.tag = item.url
+    if (item.isVideo && item.title.isEmpty()) {
+        name.setText(R.string.loading_title)
+        Details.load(item, { name.tag == item.url }) { bindCard(view, it) }
+    } else {
+        name.text = item.title
+    }
     view.findViewById<TextView>(R.id.author).text = when {
         item.isChannel -> context.getString(R.string.channel)
         else -> listOf(item.author, age(item.publishedMs)).filter { it.isNotEmpty() }.joinToString(" · ")

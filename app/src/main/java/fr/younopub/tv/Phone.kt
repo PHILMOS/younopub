@@ -13,15 +13,17 @@ import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import java.net.URLDecoder
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * La page que le téléphone ouvre sur le même réseau : envoyer une vidéo, importer les abonnements, sauvegarder.
+ * La page que le téléphone ouvre sur le même réseau : envoyer une vidéo, importer les listes de YouTube, sauvegarder.
  * Elle ne répond que lorsque l'application est à l'écran, et à qui connaît son adresse secrète.
  */
 object Phone : Application.ActivityLifecycleCallbacks {
     private const val TAG = "YouNoPub"
+    private const val IMPORT = "POST import/"
     private const val JSON = "application/json; charset=utf-8"
 
     private lateinit var context: Context
@@ -74,7 +76,12 @@ object Phone : Application.ActivityLifecycleCallbacks {
         if (request.path == "/$key") return Server.Response(301, headers = mapOf("Location" to "/$key/"))
         if (!request.path.startsWith("/$key/")) return Server.Response(404)
         return try {
-            route(request.method + " " + request.path.removePrefix("/$key/"), request.body)
+            val route = request.method + " " + request.path.removePrefix("/$key/")
+            if (route.startsWith(IMPORT)) {
+                import(URLDecoder.decode(route.removePrefix(IMPORT), "UTF-8"), request.body)
+            } else {
+                route(route, request.body)
+            }
         } catch (e: Exception) {
             Log.w(TAG, "Demande du téléphone en échec : ${request.path}", e)
             text(500, "Échec : ${e.message ?: e.javaClass.simpleName}")
@@ -108,7 +115,6 @@ object Phone : Application.ActivityLifecycleCallbacks {
             }
             text(200, "Ajoutée à « À regarder ».")
         } ?: text(400, "Vidéo inconnue.")
-        "POST subscriptions" -> subscriptions(body)
         "GET backup" -> Server.Response(
             200,
             JSON,
@@ -147,26 +153,19 @@ object Phone : Application.ActivityLifecycleCallbacks {
         return found[url] ?: Item(url, "", "", "", "", 0)
     }
 
-    private fun subscriptions(body: ByteArray): Server.Response {
-        val channels = runCatching { Subscriptions.parse(body) }.getOrElse { emptyList() }
-        if (channels.isEmpty()) {
-            return text(400, "Aucun abonnement dans ce fichier. Il faut le fichier ZIP reçu de Google, ou abonnements.csv.")
+    /** [name] : le nom du fichier, qui dit de quelle playlist est un CSV. */
+    private fun import(name: String, body: ByteArray): Server.Response {
+        val takeout = runCatching { Takeout.parse(body, name) }.getOrNull()
+        if (takeout == null || takeout.isEmpty) {
+            return text(400, "Rien à importer dans ce fichier. Il faut le ZIP reçu de Google, avec « abonnements » ou « playlists ».")
         }
-        return text(
-            200,
-            Tasks.onMain {
-                val added = Store.follow(channels)
-                changed()
-                val known = channels.size - added
-                val message = when (added) {
-                    0 -> "Ces chaînes étaient déjà toutes suivies."
-                    1 -> "1 chaîne ajoutée."
-                    else -> "$added chaînes ajoutées."
-                } + if (added > 0 && known > 0) " Déjà suivies : $known." else ""
-                toast(message)
-                message
-            },
-        )
+        val message = Tasks.onMain {
+            val added = Store.add(takeout).toString()
+            changed()
+            toast(added)
+            added
+        }
+        return text(200, message)
     }
 
     private fun restore(body: ByteArray): Server.Response {
