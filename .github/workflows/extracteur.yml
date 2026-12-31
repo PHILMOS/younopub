@@ -1,0 +1,57 @@
+name: Extracteur
+
+# Cherche chaque jour une nouvelle version de NewPipeExtractor et prépare la mise à jour de l'application.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  push:
+    branches: [main] # refait la pull request en attente quand version.json change
+  workflow_dispatch:
+
+concurrency:
+  group: extracteur
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # pour rester actif
+      contents: write # pour la branche extracteur/…
+      issues: write # pour l'assignation
+      pull-requests: write
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false # la compilation n'a pas besoin du jeton
+      - name: Rester actif
+        # Dans un dépôt public, GitHub coupe les actions programmées après 60 jours sans activité.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GH_REPO/actions/workflows/extracteur.yml/enable"
+      - name: Chercher une nouvelle version
+        id: extractor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/extractor.sh prepare
+      - uses: actions/setup-java@v5
+        if: steps.extractor.outputs.version
+        with:
+          java-version: 21
+          distribution: temurin
+          cache: gradle
+      - name: Compiler
+        id: build
+        if: steps.extractor.outputs.version
+        continue-on-error: true
+        run: ./gradlew assembleRelease --stacktrace
+      - name: Proposer la mise à jour
+        if: steps.extractor.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          tools/extractor.sh propose "${{ steps.build.outcome }}"

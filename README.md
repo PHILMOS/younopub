@@ -94,7 +94,11 @@ Un passage n'est sauté qu'une fois : revenez en arrière pour le regarder. Le b
 
 ## Quand la lecture ne marche plus
 
-YouTube change souvent son fonctionnement. Dans `app/build.gradle.kts`, remplacez `extractorVersion` par la [dernière version de NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor/releases), puis recompilez.
+YouTube change souvent son fonctionnement. Le composant qui le suit est [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor/releases). Chaque jour, l'action « Extracteur » cherche sa dernière version, compile l'application avec elle et ouvre une pull request. Fusionnez-la pour publier la mise à jour, ou fermez-la pour ignorer cette version. Pour chercher tout de suite : onglet Actions > Extracteur > Run workflow.
+
+L'action a besoin d'un réglage du dépôt : Settings > Actions > General > « Allow GitHub Actions to create and approve pull requests ».
+
+Pour le faire à la main, changez `extractorVersion` dans `app/build.gradle.kts`, puis augmentez la version dans `version.json`.
 
 Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 
@@ -126,6 +130,7 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | `Updater.kt` | Recherche, téléchargement et installation des mises à jour |
 | `UpdateActivity.kt` | Écran des nouveautés |
 | `tools/publish.sh` | Publication d'une version sur la branche `apk` |
+| `tools/extractor.sh` | Mise à jour de NewPipeExtractor, proposée en pull request |
 
 ## Limites et licence
 
