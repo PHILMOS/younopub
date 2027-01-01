@@ -42,7 +42,7 @@ class SearchFeed(query: String) : Feed() {
     }
 }
 
-/** Sélections publiques de YouTube : musique, jeux, bandes-annonces, directs. */
+/** Sélections publiques de YouTube : jeux, directs. */
 class KioskFeed(private val id: String) : Feed() {
     private val kiosks get() = ServiceList.YouTube.kioskList
 
@@ -102,6 +102,22 @@ class PlaylistFeed(private val playlist: Item) : Feed() {
         return page(result.items, result.nextPage)
     }
 }
+
+// Les sélections « trending_music » et « trending_movies_and_shows » de l'extracteur passent par
+// charts.youtube.com, qui refuse leurs requêtes (403) : une playlist et une chaîne les remplacent.
+
+/** « Top 100 des clips musicaux France », tenu à jour chaque semaine par YouTube. */
+fun musicFeed(): Feed = PlaylistFeed(
+    source("https://www.youtube.com/playlist?list=PL4fGSI1pDJn50iCQRUVmgUjOrCggCQ9nR", "YouTube").copy(isPlaylist = true),
+)
+
+/** Les dernières vidéos de FilmsActu, surtout des bandes-annonces en français. */
+fun trailersFeed(): Feed = ChannelFeed(
+    source("https://www.youtube.com/channel/UC_i8X3p8oZNaik8X513Zn1Q", "FilmsActu").copy(isChannel = true),
+)
+
+private fun source(url: String, title: String) =
+    Item(url = url, title = title, author = "", authorUrl = "", thumb = "", durationSec = 0)
 
 /** Les dernières vidéos de toutes les chaînes suivies, de la plus récente à la plus ancienne. */
 class NewsFeed(
