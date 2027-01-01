@@ -46,7 +46,7 @@ C'est la même application : elle choisit son affichage selon l'appareil. Ouvrez
 « Téléphone », dans le menu, affiche un QR code. Il ouvre une page servie par la TV, sur le même réseau :
 
 - chercher une vidéo ou coller un lien, puis la lancer sur la TV ou la garder dans « À regarder » ;
-- mettre en pause, avancer, choisir un chapitre et gérer la file d'attente pendant la lecture ;
+- mettre en pause, avancer, ajouter la vidéo aux favoris avec le cœur, choisir un chapitre et gérer la file d'attente pendant la lecture ;
 - importer les abonnements, « À regarder plus tard » et les playlists YouTube, à partir du fichier donné par [Google Takeout](https://takeout.google.com/takeout/custom/youtube) (seulement « abonnements » et « playlists ») ;
 - sauvegarder tous les profils dans un fichier, ou les restaurer, par exemple sur une autre TV.
 
