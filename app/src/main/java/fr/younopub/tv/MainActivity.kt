@@ -411,12 +411,10 @@ class MainActivity : Activity() {
         addTab(R.drawable.menu_history, R.string.tab_history) {
             local(R.string.tab_history, R.string.empty_history) { Store.history }
         }
-        musicItem = addTab(R.drawable.menu_music, R.string.tab_music) { kiosk(R.string.tab_music, "trending_music") }
-        addTab(R.drawable.menu_gaming, R.string.tab_gaming) { kiosk(R.string.tab_gaming, "trending_gaming") }
-        addTab(R.drawable.menu_movies, R.string.tab_movies) {
-            kiosk(R.string.tab_movies, "trending_movies_and_shows")
-        }
-        addTab(R.drawable.menu_live, R.string.tab_live) { kiosk(R.string.tab_live, "live") }
+        musicItem = addTab(R.drawable.menu_music, R.string.tab_music) { selection(R.string.tab_music, musicFeed()) }
+        addTab(R.drawable.menu_gaming, R.string.tab_gaming) { selection(R.string.tab_gaming, KioskFeed("trending_gaming")) }
+        addTab(R.drawable.menu_movies, R.string.tab_movies) { selection(R.string.tab_movies, trailersFeed()) }
+        addTab(R.drawable.menu_live, R.string.tab_live) { selection(R.string.tab_live, KioskFeed("live")) }
         menu.addSpace()
         val files = dataFiles
         if (files == null) {
@@ -527,8 +525,8 @@ class MainActivity : Activity() {
     private fun local(label: Int, empty: Int, isQueue: Boolean = false, read: () -> List<Item>) =
         Screen(getString(label), getString(empty), LocalFeed(read), local = read, isQueue = isQueue)
 
-    private fun kiosk(label: Int, id: String) =
-        Screen(getString(label), getString(R.string.empty_results), KioskFeed(id))
+    private fun selection(label: Int, feed: Feed) =
+        Screen(getString(label), getString(R.string.empty_results), feed)
 
     private fun channel(item: Item) =
         Screen(item.title, getString(R.string.empty_results), ChannelFeed(item), channel = item)

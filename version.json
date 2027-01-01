@@ -1,8 +1,13 @@
 {
-  "versionCode": 14,
-  "versionName": "1.11",
-  "notes": "• Télécommande sur votre téléphone : un cœur, à côté du titre, ajoute la vidéo en cours aux favoris ou l'en retire.",
+  "versionCode": 15,
+  "versionName": "1.11.1",
+  "notes": "• « Musique » affiche de nouveau des vidéos : le top 100 des clips en France, mis à jour chaque semaine.\n• « Bandes-annonces » aussi : les dernières de la chaîne FilmsActu.",
   "history": [
+    {
+      "versionCode": 14,
+      "versionName": "1.11",
+      "notes": "• Télécommande sur votre téléphone : un cœur, à côté du titre, ajoute la vidéo en cours aux favoris ou l'en retire."
+    },
     {
       "versionCode": 13,
       "versionName": "1.10",
