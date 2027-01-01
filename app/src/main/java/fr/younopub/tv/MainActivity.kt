@@ -71,6 +71,8 @@ class MainActivity : Activity() {
         val filters: () -> List<Filter> = { emptyList() },
         /** La clé du filtre choisi. */
         val filter: String? = null,
+        /** Les cartes montrent le début de la description. */
+        val hasSummaries: Boolean = false,
     )
 
     /** Un bouton de la rangée : il remplace l'écran par un autre, qui a la même rangée. */
@@ -530,8 +532,13 @@ class MainActivity : Activity() {
 
     // --- Navigation ---
 
-    private fun news() =
-        Screen(getString(R.string.tab_news), getString(R.string.empty_news), NewsFeed(Store.follows), isNews = true)
+    private fun news() = Screen(
+        getString(R.string.tab_news),
+        getString(R.string.empty_news),
+        NewsFeed(Store.follows),
+        isNews = true,
+        hasSummaries = true,
+    )
 
     private fun follows(): Screen {
         val read = { Store.follows }
@@ -542,6 +549,7 @@ class MainActivity : Activity() {
             local = read,
             filters = ::channelFilters,
             filter = ALL_CHANNELS,
+            hasSummaries = true,
         )
     }
 
@@ -567,6 +575,7 @@ class MainActivity : Activity() {
         channel = item,
         filters = if (isBrowsing) ::channelFilters else ({ emptyList() }),
         filter = item.url.takeIf { isBrowsing },
+        hasSummaries = true,
     )
 
     private fun playlistsOf(channel: Item) = Screen(
@@ -795,7 +804,7 @@ class MainActivity : Activity() {
             }
             val view = convertView ?: LayoutInflater.from(parent.context).inflate(layout, parent, false)
             val item = items[position]
-            bindCard(view, item)
+            bindCard(view, item, withSummary = screen?.hasSummaries == true)
             view.findViewById<View>(R.id.more)?.apply {
                 visibility = if (item.authorUrl.isEmpty() && !item.isVideo && !item.isImported) View.GONE else View.VISIBLE
                 setOnClickListener { showMenu(item) }
