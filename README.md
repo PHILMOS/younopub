@@ -9,7 +9,7 @@ Lecteur vidéo pour Android TV, téléphones et tablettes Android, pour un usage
 - Favoris : le cœur, pendant la lecture ou dans le menu d'une vidéo
 - Playlists des chaînes et liste « À regarder »
 - Import depuis YouTube : abonnements, « À regarder plus tard » et playlists
-- Onglets Musique, Jeux, Bandes-annonces et Direct
+- Onglets Musique, Jeux, Bandes-annonces et Direct ; dans Musique, des styles qui se cumulent (house, techno, rap…)
 - Chaînes suivies, historique et reprise de lecture, enregistrés sur l'appareil
 - Lecture enchaînée : la vidéo suivante de la playlist, sinon une vidéo suggérée
 - Sous-titres
