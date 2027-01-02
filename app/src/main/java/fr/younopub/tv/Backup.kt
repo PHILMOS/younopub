@@ -28,7 +28,7 @@ class Backup(val maxHeight: Int, val current: Int, val profiles: List<Entry>) {
         private const val FORMAT = 1
         private val LISTS = setOf("history", "follows", "later", "favorites")
         private val FLAGS = Skip.entries.map { it.key } + "autoplay"
-        private val KEYS = LISTS + FLAGS + setOf("searches", "progress", "subtitles", "playlists")
+        private val KEYS = LISTS + FLAGS + setOf("searches", "progress", "subtitles", "playlists", "musicStyles")
 
         /** Vérifie tout avant de rendre la sauvegarde : un fichier abîmé ne doit rien effacer. */
         fun parse(json: String): Backup {

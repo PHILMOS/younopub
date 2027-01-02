@@ -288,6 +288,12 @@ object Store {
 
     fun clearSearches() = prefs.edit().remove("searches").apply()
 
+    /** Les styles choisis dans « Musique », dans l'ordre où ils l'ont été. */
+    var musicStyles: List<MusicStyle>
+        get() = prefs.getString("musicStyles", null).orEmpty().split(',')
+            .mapNotNull { name -> MusicStyle.entries.find { it.name == name } }
+        set(value) = prefs.edit().putString("musicStyles", value.joinToString(",") { it.name }).apply()
+
     fun skips(kind: Skip) = prefs.getBoolean(kind.key, true)
 
     fun setSkips(kind: Skip, value: Boolean) = prefs.edit().putBoolean(kind.key, value).apply()

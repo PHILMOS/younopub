@@ -69,8 +69,10 @@ class MainActivity : Activity() {
         val playlist: String? = null,
         /** La rangée de boutons au-dessus de la grille. Relue après un changement. */
         val filters: () -> List<Filter> = { emptyList() },
-        /** La clé du filtre choisi. */
+        /** La clé du filtre choisi, ou du dernier touché s'ils se cumulent. */
         val filter: String? = null,
+        /** Les filtres en cours. */
+        val chosen: Set<String> = setOfNotNull(filter),
         /** Les cartes montrent le début de la description. */
         val hasSummaries: Boolean = false,
     )
@@ -426,7 +428,7 @@ class MainActivity : Activity() {
         addTab(R.drawable.menu_history, R.string.tab_history) {
             local(R.string.tab_history, R.string.empty_history) { Store.history }
         }
-        musicItem = addTab(R.drawable.menu_music, R.string.tab_music) { selection(R.string.tab_music, musicFeed()) }
+        musicItem = addTab(R.drawable.menu_music, R.string.tab_music) { music() }
         addTab(R.drawable.menu_gaming, R.string.tab_gaming) { selection(R.string.tab_gaming, KioskFeed("trending_gaming")) }
         addTab(R.drawable.menu_movies, R.string.tab_movies) { selection(R.string.tab_movies, trailersFeed()) }
         addTab(R.drawable.menu_live, R.string.tab_live) { selection(R.string.tab_live, KioskFeed("live")) }
@@ -564,6 +566,34 @@ class MainActivity : Activity() {
     private fun local(label: Int, empty: Int, isQueue: Boolean = false, read: () -> List<Item>) =
         Screen(getString(label), getString(empty), LocalFeed(read), local = read, isQueue = isQueue)
 
+    /** Le top 100, ou les vidéos de tous les styles choisis. [pressed] : le bouton qui vient d'être touché. */
+    private fun music(pressed: String? = null): Screen {
+        val styles = Store.musicStyles
+        val chosen = if (styles.isEmpty()) setOf(TOP_MUSIC) else styles.map { it.name }.toSet()
+        return Screen(
+            getString(R.string.tab_music),
+            getString(R.string.empty_results),
+            if (styles.isEmpty()) musicFeed() else StylesFeed(styles),
+            filters = ::musicFilters,
+            filter = pressed ?: chosen.first(),
+            chosen = chosen,
+        )
+    }
+
+    /** Chaque style s'ajoute aux autres ou s'en retire ; le top 100 les retire tous. */
+    private fun musicFilters() = listOf(
+        Filter(TOP_MUSIC, getString(R.string.music_top)) {
+            Store.musicStyles = emptyList()
+            music(TOP_MUSIC)
+        },
+    ) + MusicStyle.entries.map { style ->
+        Filter(style.name, getString(style.label)) {
+            val styles = Store.musicStyles
+            Store.musicStyles = if (style in styles) styles - style else styles + style
+            music(style.name)
+        }
+    }
+
     private fun selection(label: Int, feed: Feed) =
         Screen(getString(label), getString(R.string.empty_results), feed)
 
@@ -614,7 +644,7 @@ class MainActivity : Activity() {
         filtersScroll.visibility = if (filters.isEmpty()) View.GONE else View.VISIBLE
         // Un bouton court est tout entier au-dessus du menu : Android ne le voit pas à sa gauche.
         filtersRow.getChildAt(0)?.nextFocusLeftId = menu.selectedId
-        filters.forEachIndexed { i, filter -> filtersRow.getChildAt(i).isActivated = filter.key == target.filter }
+        filters.forEachIndexed { i, filter -> filtersRow.getChildAt(i).isActivated = filter.key in target.chosen }
 
         val chosen = filtersRow.getChildAt(filters.indexOfFirst { it.key == target.filter })
         // « Haut » depuis la grille mène au choix en cours, pas au bouton le plus proche.
@@ -818,6 +848,9 @@ class MainActivity : Activity() {
 
         /** Le filtre « Toutes » de « Mes chaînes ». */
         const val ALL_CHANNELS = "channels"
+
+        /** Le filtre « Top 100 » de « Musique ». */
+        const val TOP_MUSIC = "top"
         const val MAX_SUGGESTIONS = 8
     }
 }
