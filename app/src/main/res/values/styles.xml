@@ -37,6 +37,15 @@
         <item name="android:textSize">15sp</item>
     </style>
 
+    <!-- Rangée au-dessus de la grille. Le choix en cours est « activated ». -->
+    <style name="Filter" parent="Tab">
+        <item name="android:background">@drawable/filter</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxWidth">240dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/filter_text</item>
+    </style>
+
     <!-- Barre du bas, sur un téléphone. -->
     <style name="Shortcut">
         <item name="android:background">?android:selectableItemBackground</item>

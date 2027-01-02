@@ -23,6 +23,7 @@ import android.widget.ArrayAdapter
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.GridView
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -47,6 +48,8 @@ class MainActivity : Activity() {
     private var dataFiles: DataFiles? = null
     private lateinit var searchBar: View
     private lateinit var playlists: View
+    private lateinit var filtersScroll: HorizontalScrollView
+    private lateinit var filtersRow: LinearLayout
 
     private val adapter = CardAdapter()
 
@@ -64,7 +67,16 @@ class MainActivity : Activity() {
         val isNews: Boolean = false,
         /** Le nom de la playlist importée dont ce sont les vidéos. */
         val playlist: String? = null,
+        /** La rangée de boutons au-dessus de la grille. Relue après un changement. */
+        val filters: () -> List<Filter> = { emptyList() },
+        /** La clé du filtre choisi. */
+        val filter: String? = null,
+        /** Les cartes montrent le début de la description. */
+        val hasSummaries: Boolean = false,
     )
+
+    /** Un bouton de la rangée : il remplace l'écran par un autre, qui a la même rangée. */
+    private class Filter(val key: String, val label: String, val target: () -> Screen)
 
     /** Écrans précédents, pour le bouton Retour. */
     private val back = ArrayList<Screen>()
@@ -93,6 +105,8 @@ class MainActivity : Activity() {
         progress = findViewById(R.id.progress)
         menu = findViewById(R.id.menu)
         searchBar = findViewById(R.id.search_bar)
+        filtersScroll = findViewById(R.id.filters_scroll)
+        filtersRow = findViewById(R.id.filters)
         if (isTouch) {
             touchMenu = TouchMenu(findViewById(android.R.id.content), menu)
             dataFiles = DataFiles(this)
@@ -167,6 +181,7 @@ class MainActivity : Activity() {
     /** Remet à jour une liste gardée sur l'appareil après un changement. */
     private fun refreshLocal() {
         val current = screen ?: return
+        showFilters(current)
         val items = current.local?.invoke() ?: return
         if (loading) return
         adapter.replace(items)
@@ -484,8 +499,8 @@ class MainActivity : Activity() {
         if (isTouch) search.post { keyboard.showSoftInput(search, 0) }
     }
 
-    private fun addButton(row: LinearLayout, action: () -> Unit): TextView {
-        val tab = TextView(this, null, 0, R.style.Tab)
+    private fun addButton(row: LinearLayout, style: Int = R.style.Tab, action: () -> Unit): TextView {
+        val tab = TextView(this, null, 0, style)
         tab.setOnClickListener { action() }
         val density = resources.displayMetrics.density
         val params = LinearLayout.LayoutParams(
@@ -517,10 +532,34 @@ class MainActivity : Activity() {
 
     // --- Navigation ---
 
-    private fun news() =
-        Screen(getString(R.string.tab_news), getString(R.string.empty_news), NewsFeed(Store.follows), isNews = true)
+    private fun news() = Screen(
+        getString(R.string.tab_news),
+        getString(R.string.empty_news),
+        NewsFeed(Store.follows),
+        isNews = true,
+        hasSummaries = true,
+    )
 
-    private fun follows() = local(R.string.tab_follows, R.string.empty_follows) { Store.follows }
+    private fun follows(): Screen {
+        val read = { Store.follows }
+        return Screen(
+            getString(R.string.tab_follows),
+            getString(R.string.empty_follows),
+            LocalFeed(read),
+            local = read,
+            filters = ::channelFilters,
+            filter = ALL_CHANNELS,
+            hasSummaries = true,
+        )
+    }
+
+    /** Pour passer d'une chaîne suivie à l'autre. */
+    private fun channelFilters(): List<Filter> {
+        val channels = Store.follows
+        if (channels.isEmpty()) return emptyList()
+        return listOf(Filter(ALL_CHANNELS, getString(R.string.filter_all)) { follows() }) +
+            channels.map { Filter(it.url, it.title) { channel(it, isBrowsing = true) } }
+    }
 
     private fun local(label: Int, empty: Int, isQueue: Boolean = false, read: () -> List<Item>) =
         Screen(getString(label), getString(empty), LocalFeed(read), local = read, isQueue = isQueue)
@@ -528,8 +567,16 @@ class MainActivity : Activity() {
     private fun selection(label: Int, feed: Feed) =
         Screen(getString(label), getString(R.string.empty_results), feed)
 
-    private fun channel(item: Item) =
-        Screen(item.title, getString(R.string.empty_results), ChannelFeed(item), channel = item)
+    /** [isBrowsing] : depuis « Mes chaînes », dont la rangée de chaînes reste affichée. */
+    private fun channel(item: Item, isBrowsing: Boolean = screen?.filter == ALL_CHANNELS) = Screen(
+        item.title,
+        getString(R.string.empty_results),
+        ChannelFeed(item),
+        channel = item,
+        filters = if (isBrowsing) ::channelFilters else ({ emptyList() }),
+        filter = item.url.takeIf { isBrowsing },
+        hasSummaries = true,
+    )
 
     private fun playlistsOf(channel: Item) = Screen(
         getString(R.string.playlists_of, channel.title),
@@ -551,7 +598,39 @@ class MainActivity : Activity() {
         show(target)
     }
 
-    private fun show(target: Screen) {
+    /** La rangée n'est refaite que si son contenu change : elle garde ainsi sa position et le focus. */
+    private fun showFilters(target: Screen) {
+        val filters = target.filters()
+        val labels = filters.map { it.key to it.label }
+        if (filtersRow.tag != labels) {
+            filtersRow.tag = labels
+            filtersRow.removeAllViews()
+            filters.forEach { filter ->
+                val button = addButton(filtersRow, R.style.Filter) { choose(filter) }
+                button.id = View.generateViewId()
+                button.text = filter.label
+            }
+        }
+        filtersScroll.visibility = if (filters.isEmpty()) View.GONE else View.VISIBLE
+        // Un bouton court est tout entier au-dessus du menu : Android ne le voit pas à sa gauche.
+        filtersRow.getChildAt(0)?.nextFocusLeftId = menu.selectedId
+        filters.forEachIndexed { i, filter -> filtersRow.getChildAt(i).isActivated = filter.key == target.filter }
+
+        val chosen = filtersRow.getChildAt(filters.indexOfFirst { it.key == target.filter })
+        // « Haut » depuis la grille mène au choix en cours, pas au bouton le plus proche.
+        grid.nextFocusUpId = chosen?.id ?: View.NO_ID
+        if (chosen != null) filtersScroll.post {
+            filtersScroll.smoothScrollTo(chosen.left - (filtersScroll.width - chosen.width) / 2, 0)
+        }
+    }
+
+    /** Le focus reste sur la rangée, pour passer au filtre suivant. Retour ramène au menu, comme pour un onglet. */
+    private fun choose(filter: Filter) {
+        back.clear()
+        show(filter.target(), keepFocus = true)
+    }
+
+    private fun show(target: Screen, keepFocus: Boolean = false) {
         screen = target
         next = null
         loading = true
@@ -564,6 +643,7 @@ class MainActivity : Activity() {
             hideKeyboard()
         }
         playlists.visibility = if (target.channel == null) View.GONE else View.VISIBLE
+        showFilters(target)
         adapter.replace(emptyList())
         message.visibility = View.GONE
         progress.visibility = View.VISIBLE
@@ -579,7 +659,7 @@ class MainActivity : Activity() {
                     showMessage(target.empty)
                 } else {
                     grid.setSelection(0)
-                    grid.requestFocus()
+                    if (!keepFocus) grid.requestFocus()
                 }
             }.onFailure {
                 showMessage(getString(R.string.error, it.message ?: it.javaClass.simpleName))
@@ -724,7 +804,7 @@ class MainActivity : Activity() {
             }
             val view = convertView ?: LayoutInflater.from(parent.context).inflate(layout, parent, false)
             val item = items[position]
-            bindCard(view, item)
+            bindCard(view, item, withSummary = screen?.hasSummaries == true)
             view.findViewById<View>(R.id.more)?.apply {
                 visibility = if (item.authorUrl.isEmpty() && !item.isVideo && !item.isImported) View.GONE else View.VISIBLE
                 setOnClickListener { showMenu(item) }
@@ -735,6 +815,9 @@ class MainActivity : Activity() {
 
     private companion object {
         const val VOICE = 1
+
+        /** Le filtre « Toutes » de « Mes chaînes ». */
+        const val ALL_CHANNELS = "channels"
         const val MAX_SUGGESTIONS = 8
     }
 }

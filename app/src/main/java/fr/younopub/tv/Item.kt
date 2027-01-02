@@ -24,6 +24,8 @@ data class Item(
     val count: Long = 0,
     /** Date de publication en millisecondes, souvent approximative, 0 si elle est inconnue. Pas enregistrée. */
     val publishedMs: Long = 0,
+    /** Le début de la description, vide s'il est inconnu. Enregistré pour une chaîne seulement. */
+    val summary: String = "",
 ) {
     val isVideo get() = !isChannel && !isPlaylist
 
@@ -39,6 +41,7 @@ data class Item(
         .put("duration", durationSec)
         .put("live", isLive)
         .put("channel", isChannel)
+        .apply { if (isChannel && summary.isNotEmpty()) put("summary", summary) }
 
     companion object {
         private const val IMPORTED = "playlist:"
@@ -63,6 +66,7 @@ data class Item(
             durationSec = o.optLong("duration"),
             isLive = o.optBoolean("live"),
             isChannel = o.optBoolean("channel"),
+            summary = o.optString("summary"),
         )
 
         fun from(info: InfoItem): Item? = when (info) {
@@ -75,6 +79,7 @@ data class Item(
                 durationSec = info.duration,
                 isLive = info.streamType == StreamType.LIVE_STREAM,
                 publishedMs = info.uploadDate?.instant?.toEpochMilli() ?: 0,
+                summary = summarize(info.shortDescription.orEmpty(), info.name),
             )
             is PlaylistInfoItem -> Item(
                 url = info.url,
@@ -87,6 +92,7 @@ data class Item(
                 count = info.streamCount.coerceAtLeast(0),
             )
             is ChannelInfoItem -> channel(info.url, info.name, pickThumb(info.thumbnails))
+                .copy(summary = summarize(info.description.orEmpty(), info.name))
             else -> null
         }
 

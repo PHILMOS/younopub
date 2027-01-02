@@ -43,6 +43,7 @@ class SideMenu(context: Context, attrs: AttributeSet?) : ScrollView(context, att
 
     fun add(icon: Int, label: Int?, action: () -> Unit): TextView {
         val item = inflate(R.layout.item_menu)
+        item.id = generateViewId()
         item.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
         if (label != null) item.setText(label)
         item.setOnClickListener {
@@ -62,6 +63,8 @@ class SideMenu(context: Context, attrs: AttributeSet?) : ScrollView(context, att
         item.isActivated = true
         onSelect(item)
     }
+
+    val selectedId get() = selected?.id ?: NO_ID
 
     fun focus() {
         selected?.requestFocus()

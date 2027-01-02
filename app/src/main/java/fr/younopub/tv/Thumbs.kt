@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import android.widget.ImageView
+import android.widget.TextView
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfo
 import java.net.HttpURLConnection
@@ -50,26 +51,34 @@ object Thumbs {
     }
 }
 
-/** Images des chaînes importées : demandées à YouTube quand leur carte s'affiche, puis gardées. */
-object Avatars {
+/** Image et résumé des chaînes suivies : demandés à YouTube quand leur carte s'affiche, puis gardés. */
+object ChannelDetails {
+    private class Info(val thumb: String, val summary: String)
+
     private val pool = Executors.newFixedThreadPool(2)
 
-    /** Une chaîne supprimée n'a plus d'image : elle est notée ici, vide, pour ne pas la redemander. */
-    private val known = ConcurrentHashMap<String, String>()
+    /** Une chaîne supprimée n'a plus rien : elle est notée ici, vide, pour ne pas la redemander. */
+    private val known = ConcurrentHashMap<String, Info>()
 
-    fun load(channelUrl: String, view: ImageView) {
-        Thumbs.load(known[channelUrl].orEmpty(), view)
-        if (known.containsKey(channelUrl)) return
-        view.tag = channelUrl
+    /** [summary] est null si l'écran ne montre pas les résumés. [isWanted] : faux si la carte a changé entre-temps. */
+    fun load(channel: Item, thumb: ImageView, summary: TextView?, isWanted: () -> Boolean) {
+        fun fill(info: Info?) {
+            Thumbs.load(channel.thumb.ifEmpty { info?.thumb.orEmpty() }, thumb)
+            summary?.text = channel.summary.ifEmpty { info?.summary.orEmpty() }
+        }
+        fill(known[channel.url])
+        val isComplete = channel.thumb.isNotEmpty() && (summary == null || channel.summary.isNotEmpty())
+        if (isComplete || known.containsKey(channel.url)) return
         pool.execute {
-            if (view.tag != channelUrl) return@execute
-            val url = known.getOrPut(channelUrl) {
-                runCatching { Item.pickThumb(ChannelInfo.getInfo(ServiceList.YouTube, channelUrl).avatars) }
-                    .getOrDefault("")
+            if (!isWanted()) return@execute
+            val info = known.getOrPut(channel.url) {
+                runCatching { ChannelInfo.getInfo(ServiceList.YouTube, channel.url) }
+                    .map { Info(Item.pickThumb(it.avatars), summarize(it.description.orEmpty(), it.name)) }
+                    .getOrDefault(Info("", ""))
             }
             Tasks.ui {
-                if (url.isNotEmpty()) Store.setChannelThumb(channelUrl, url)
-                if (view.tag == channelUrl) Thumbs.load(url, view)
+                Store.setChannelDetails(channel.url, info.thumb, info.summary)
+                if (isWanted()) fill(info)
             }
         }
     }
