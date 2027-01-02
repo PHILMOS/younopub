@@ -17,6 +17,7 @@ object Store {
     private const val MAX_SEARCHES = 10
     const val MUSIC_STYLES = "musicStyles"
     const val THEMES = "themes"
+    const val SHORTS_THEMES = "shortsThemes"
 
     /** Listes où une vidéo importée peut être rangée avant que son titre soit connu. */
     private val VIDEOS = listOf("later", "favorites")
@@ -292,6 +293,21 @@ object Store {
 
     val musicStyles = Choices(MUSIC_STYLES, MusicStyle.entries) { prefs }
     val themes = Choices(THEMES, Theme.entries) { prefs }
+
+    /** Cochés à part, mais dans le même ordre et avec les mêmes boutons que dans « Nouveautés ». */
+    val shortsThemes = Choices(SHORTS_THEMES, Theme.entries, row = THEMES) { prefs }
+
+    /** Comme [followsWithThemes], pour les Shorts. */
+    var followsWithShorts: Boolean
+        get() = prefs.getBoolean("followsWithShorts", false)
+        set(value) = prefs.edit().putBoolean("followsWithShorts", value).apply()
+
+    /** Vrai la première fois : comment changer de Short n'est expliqué qu'une fois. */
+    fun firstShort(): Boolean {
+        if (device.getBoolean("shortsHint", false)) return false
+        device.edit().putBoolean("shortsHint", true).apply()
+        return true
+    }
 
     /** Les chaînes suivies, en plus des thèmes cochés dans « Nouveautés ». */
     var followsWithThemes: Boolean

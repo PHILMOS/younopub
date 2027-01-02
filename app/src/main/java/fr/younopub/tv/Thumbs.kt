@@ -46,7 +46,13 @@ object Thumbs {
         } finally {
             connection.disconnect()
         }
-        val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
+        val options = BitmapFactory.Options()
+        options.inJustDecodeBounds = true
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        // L'image d'un Short n'existe qu'en grand, jusqu'à 1080 × 1920 : réduite, elle tient dans le cache.
+        if (options.outHeight > options.outWidth) options.inSampleSize = (options.outWidth / 270).coerceAtLeast(1)
+        options.inJustDecodeBounds = false
+        options.inPreferredConfig = Bitmap.Config.RGB_565
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
 }

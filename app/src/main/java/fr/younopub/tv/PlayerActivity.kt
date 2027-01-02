@@ -80,6 +80,10 @@ class PlayerActivity : Activity() {
     /** Vidéos importées dont le titre a déjà été demandé pour le téléphone. */
     private val titled = HashSet<String>()
 
+    /** Les Shorts quittés pour le suivant, pour y revenir. */
+    private val before = ArrayList<Item>()
+    private val hideTitle = Runnable { if (!view.isControllerFullyVisible) topBar.visibility = View.GONE }
+
     /** Vidéos enchaînées depuis la dernière touche pressée. */
     private var unattended = 0
     private var secondsLeft = 0
@@ -139,9 +143,12 @@ class PlayerActivity : Activity() {
             PlayerView.ControllerVisibilityListener { topBar.visibility = it },
         )
         if (isTouch) {
-            touch = TouchPlayer(this, view, ::playNow)
+            touch = TouchPlayer(this, view, ::playNow, ::changeShort)
             findViewById<View>(R.id.up_next_play).setOnClickListener { suggestions().firstOrNull()?.let(::playNow) }
             findViewById<View>(R.id.up_next_cancel).setOnClickListener { stopCountdown() }
+        }
+        if (item.isShort && queue.isNotEmpty() && Store.firstShort()) {
+            Toast.makeText(this, if (isTouch) R.string.shorts_hint_touch else R.string.shorts_hint, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -167,6 +174,7 @@ class PlayerActivity : Activity() {
 
     private fun release() {
         handler.removeCallbacks(sponsorCheck)
+        handler.removeCallbacks(hideTitle)
         saveProgress()
         player?.release()
         player = null
@@ -198,6 +206,18 @@ class PlayerActivity : Activity() {
             if (event.action == KeyEvent.ACTION_UP) view.hideController()
             return true
         }
+        // Un Short, commandes masquées : haut / bas passent au précédent ou au suivant.
+        if (item.isShort && !view.isControllerFullyVisible) {
+            val step = when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP -> -1
+                KeyEvent.KEYCODE_DPAD_DOWN -> 1
+                else -> 0
+            }
+            if (step != 0) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) changeShort(step)
+                return true
+            }
+        }
         // Commandes masquées : gauche / droite avancent ou reculent de 10 s.
         val current = player
         if (current != null && !view.isControllerFullyVisible && event.action == KeyEvent.ACTION_DOWN) {
@@ -218,6 +238,12 @@ class PlayerActivity : Activity() {
         related = emptyList()
         chapters = emptyList()
         refreshButtons()
+        // Les commandes restent masquées au début d'un Short : seul son titre s'affiche un moment.
+        view.controllerAutoShow = !item.isShort
+        if (item.isShort) {
+            view.hideController()
+            topBar.visibility = View.VISIBLE
+        }
         touch?.show(item, following(MAX_LISTED))
         loadSponsors(request)
         // Les adresses des flux expirent : on les redemande à chaque ouverture.
@@ -248,12 +274,14 @@ class PlayerActivity : Activity() {
                 } else {
                     sources = it.sources
                     subtitles = it.subtitles.takeIf { !item.isLive }
-                    related = it.related
+                    // Après les Shorts, retour à la liste.
+                    related = if (item.isShort) emptyList() else it.related
                     chapters = it.chapters
                     refreshButtons()
                     touch?.show(item, following(MAX_LISTED))
                     sourceIndex = 0
-                    Store.addToHistory(item)
+                    // Les Shorts défilent vite : ils chasseraient les autres vidéos de l'historique.
+                    if (item.isShort) handler.postDelayed(hideTitle, TITLE_MS) else Store.addToHistory(item)
                     play()
                 }
             }.onFailure {
@@ -326,7 +354,11 @@ class PlayerActivity : Activity() {
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) showUpNext()
+            if (playbackState != Player.STATE_ENDED) return
+            if (!item.isShort || !Store.autoplay || queue.firstOrNull()?.isShort != true) return showUpNext()
+            // Un Short suit l'autre sans attendre, une fois cet appel terminé : il ferme le lecteur.
+            val ended = player
+            handler.post { if (ended != null && player === ended) changeShort(1) }
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -447,7 +479,7 @@ class PlayerActivity : Activity() {
     private val isEnded get() = upNext.visibility == View.VISIBLE
 
     /** La suite de la liste, sans les vidéos suggérées. */
-    private fun upcoming() = queue.filter { it.url !in played }
+    private fun upcoming() = queue.filter { it.isShort || it.url !in played }
 
     /** Renvoie faux si la demande n'a pas de sens pour ce qui est à l'écran. */
     fun command(name: String, value: String): Boolean {
@@ -505,7 +537,7 @@ class PlayerActivity : Activity() {
     )
 
     private fun suggestions(): List<Item> =
-        (upcoming().take(1) + related).filter { it.url !in played }.distinctBy { it.url }.take(MAX_SUGGESTIONS)
+        (upcoming().take(1) + related).filter { it.isShort || it.url !in played }.distinctBy { it.url }.take(MAX_SUGGESTIONS)
 
     /** Sous la vidéo, sur un téléphone : toute la liste en cours, puis les vidéos suggérées. */
     private fun following(max: Int): List<Item> =
@@ -552,7 +584,20 @@ class PlayerActivity : Activity() {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
-    private fun open(next: Item) {
+    /** Passe au Short suivant de la liste ([step] = 1) ou revient au précédent (-1). */
+    private fun changeShort(step: Int) {
+        unattended = 0
+        if (step > 0) {
+            open(queue.firstOrNull() ?: return)
+        } else {
+            val previous = before.removeLastOrNull() ?: return
+            queue = listOf(item) + queue
+            open(previous, isBack = true)
+        }
+    }
+
+    private fun open(next: Item, isBack: Boolean = false) {
+        if (item.isShort && !isBack) before += item
         handler.removeCallbacks(countdown)
         release()
         // Choisie plus loin dans la liste, elle continue à partir de là. Sinon, la liste reste entière.
@@ -569,7 +614,7 @@ class PlayerActivity : Activity() {
         val current = player ?: return
         val position = current.currentPosition
         val duration = current.duration
-        if (item.isLive || duration <= 0) return
+        if (item.isLive || item.isShort || duration <= 0) return
         // Presque au début ou presque à la fin : on repartira de zéro.
         if (position < 10_000 || current.playbackState == Player.STATE_ENDED ||
             position > duration * 95 / 100
@@ -595,6 +640,9 @@ class PlayerActivity : Activity() {
         private const val MAX_SUGGESTIONS = 4
         private const val MAX_LISTED = 20
         private const val COUNTDOWN_SECONDS = 8
+
+        /** Durée d'affichage du titre d'un Short. */
+        private const val TITLE_MS = 3000L
 
         /** Au-delà, on suppose que plus personne ne regarde. */
         private const val MAX_UNATTENDED = 5

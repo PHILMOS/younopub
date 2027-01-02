@@ -244,9 +244,14 @@ enum class Theme(override val label: Int, private vararg val ids: Pair<String, S
     val channels get() = ids.map { (name, id) -> Item.channel("https://www.youtube.com/channel/$id", name, "") }
 }
 
+/** Les derniers Shorts de plusieurs chaînes. */
+fun shortsFeed(channels: List<Item>): Feed = NewsFeed(channels, "shorts ", ChannelNews::shorts)
+
 /** Les dernières vidéos de plusieurs chaînes, de la plus récente à la plus ancienne. */
 class NewsFeed(
     private val channels: List<Item>,
+    /** Distingue dans le cache ce que [videos] demande à une même chaîne. */
+    private val kind: String = "",
     private val videos: (Item) -> List<Item> = if (channels.size > MANY) ::latest else ::complete,
 ) : Feed() {
     override fun first(): FeedPage {
@@ -261,8 +266,8 @@ class NewsFeed(
     }
 
     private fun cached(channel: Item): List<Item> {
-        cache[channel.url]?.takeIf { System.nanoTime() - it.at < CACHE_NS }?.let { return it.items }
-        return videos(channel).also { cache[channel.url] = Cached(System.nanoTime(), it) }
+        cache[kind + channel.url]?.takeIf { System.nanoTime() - it.at < CACHE_NS }?.let { return it.items }
+        return videos(channel).also { cache[kind + channel.url] = Cached(System.nanoTime(), it) }
     }
 
     private class Cached(val at: Long, val items: List<Item>)

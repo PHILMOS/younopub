@@ -4,6 +4,7 @@
     <string name="search_hint">Rechercher une vidéo ou une chaîne</string>
     <string name="tab_search">Recherche</string>
     <string name="tab_news">Nouveautés</string>
+    <string name="tab_shorts">Shorts</string>
     <string name="tab_later">À regarder</string>
     <string name="tab_favorites">Favoris</string>
     <string name="tab_playlists">Mes playlists</string>
@@ -115,6 +116,9 @@
     <string name="empty_favorites">Aucun favori. Pendant une vidéo, choisissez le cœur en haut à droite, ou restez appuyé sur OK sur une vidéo.</string>
     <string name="empty_search">Appuyez sur OK sur le champ de recherche pour écrire, ou choisissez une recherche récente.</string>
     <string name="empty_news">Aucune vidéo. Suivez des chaînes pour voir ici ce qu\'elles publient : restez appuyé sur OK sur une vidéo, ou importez vos abonnements avec « Téléphone », dans le menu.</string>
+    <string name="empty_shorts">Aucun Short. Choisissez un thème au-dessus, ou suivez des chaînes : restez appuyé sur OK sur une vidéo.</string>
+    <string name="shorts_hint">Haut et bas : Short précédent ou suivant</string>
+    <string name="shorts_hint_touch">Glissez vers le haut pour le Short suivant</string>
     <string name="empty_playlists">Cette chaîne n\'a pas de playlist.</string>
     <string name="favorite">Favori</string>
     <string name="menu_favorite">Ajouter aux favoris</string>

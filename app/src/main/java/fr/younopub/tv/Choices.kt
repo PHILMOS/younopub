@@ -8,19 +8,27 @@ interface Choice {
     val label: Int
 }
 
-/** Les choix d'une rangée, gardés dans le profil : ceux qui sont cochés, leur ordre et ceux qu'on masque. */
-class Choices<T : Choice>(private val key: String, private val all: List<T>, private val prefs: () -> SharedPreferences) {
-    /** Dans l'ordre où ils ont été cochés. */
+/**
+ * Les choix d'une rangée, gardés dans le profil : ceux qui sont cochés, leur ordre et ceux qu'on masque.
+ * [row] : la clé de l'ordre et des boutons masqués, que deux rangées peuvent partager.
+ */
+class Choices<T : Choice>(
+    private val key: String,
+    private val all: List<T>,
+    private val row: String = key,
+    private val prefs: () -> SharedPreferences,
+) {
+    /** Dans l'ordre où ils ont été cochés. Sans son bouton, on ne pourrait plus en décocher un. */
     var chosen: List<T>
-        get() = read(key)
+        get() = read(key) - hidden.toSet()
         set(value) = save(key, value)
 
     /** Tous, dans l'ordre voulu. Ceux d'une nouvelle version arrivent à la fin. */
     var order: List<T>
-        get() = (read(key + ORDER) + all).distinct()
-        set(value) = save(key + ORDER, value)
+        get() = (read(row + ORDER) + all).distinct()
+        set(value) = save(row + ORDER, value)
 
-    val hidden get() = read(key + HIDDEN)
+    val hidden get() = read(row + HIDDEN)
     val shown get() = order - hidden.toSet()
 
     fun toggle(choice: T) {
@@ -28,8 +36,7 @@ class Choices<T : Choice>(private val key: String, private val all: List<T>, pri
     }
 
     fun setHidden(choice: T, isHidden: Boolean) {
-        save(key + HIDDEN, if (isHidden) hidden + choice else hidden - choice)
-        // Sans son bouton, on ne pourrait plus le décocher.
+        save(row + HIDDEN, if (isHidden) hidden + choice else hidden - choice)
         if (isHidden) chosen -= choice
     }
 

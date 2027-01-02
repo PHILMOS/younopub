@@ -30,6 +30,7 @@ import android.widget.TextView
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
+import kotlin.reflect.KMutableProperty0
 
 class MainActivity : Activity() {
     private lateinit var search: EditText
@@ -64,7 +65,8 @@ class MainActivity : Activity() {
         /** La chaîne dont ce sont les vidéos. */
         val channel: Item? = null,
         val isSearch: Boolean = false,
-        val isNews: Boolean = false,
+        /** « Nouveautés » ou « Shorts ». */
+        val news: News? = null,
         /** Le nom de la playlist importée dont ce sont les vidéos. */
         val playlist: String? = null,
         /** La rangée de boutons au-dessus de la grille. Relue après un changement. */
@@ -77,6 +79,18 @@ class MainActivity : Activity() {
         val hasSummaries: Boolean = false,
     )
 
+    /** Les dernières vidéos des chaînes suivies ou de thèmes, choisis à part pour chaque sorte. */
+    private enum class News(
+        val title: Int,
+        val empty: Int,
+        val themes: Choices<Theme>,
+        /** Les chaînes suivies s'ajoutent aux thèmes cochés. */
+        val withFollows: KMutableProperty0<Boolean>,
+    ) {
+        VIDEOS(R.string.tab_news, R.string.empty_news, Store.themes, Store::followsWithThemes),
+        SHORTS(R.string.tab_shorts, R.string.empty_shorts, Store.shortsThemes, Store::followsWithShorts),
+    }
+
     /** Un bouton de la rangée : il remplace l'écran par un autre, qui a la même rangée. */
     private class Filter(val key: String, val label: String, val target: () -> Screen)
 
@@ -86,7 +100,6 @@ class MainActivity : Activity() {
     private var next: Page? = null
     private var loading = false
 
-    /** Sur un téléphone seulement. */
     private var columns = 1
 
     /** Incrémenté à chaque changement d'écran : écarte les réponses arrivées trop tard. */
@@ -138,11 +151,19 @@ class MainActivity : Activity() {
         fitColumns()
     }
 
-    /** Une colonne sur un téléphone à la verticale, davantage à l'horizontale ou sur une tablette. */
+    private val isShorts get() = screen?.news == News.SHORTS
+
+    /** Une colonne sur un téléphone à la verticale, davantage à l'horizontale ou sur une tablette, et pour les Shorts. */
     private fun fitColumns() {
-        if (!isTouch) return
+        val width = resources.configuration.screenWidthDp
+        val wanted = when {
+            !isTouch -> if (isShorts) 6 else 4
+            isShorts -> (width / 180).coerceAtLeast(2)
+            else -> (width / 280).coerceAtLeast(1)
+        }
+        if (wanted == columns) return
         val first = grid.firstVisiblePosition
-        columns = (resources.configuration.screenWidthDp / 280).coerceAtLeast(1)
+        columns = wanted
         grid.numColumns = columns
         adapter.notifyDataSetChanged()
         grid.setSelection(first)
@@ -175,7 +196,7 @@ class MainActivity : Activity() {
         shownChanges = Phone.changes
         when {
             shownProfile != current.id -> goHome()
-            changed && screen?.isNews == true -> show(news())
+            changed && screen?.news != null -> show(news(screen!!.news!!))
             else -> refreshLocal()
         }
     }
@@ -389,9 +410,10 @@ class MainActivity : Activity() {
             .setTitle(choice.label)
             .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, which ->
                 actions[which].second()
-                when (screen?.title) {
-                    getString(R.string.tab_music) -> show(music())
-                    getString(R.string.tab_news) -> show(news())
+                val news = screen?.news
+                when {
+                    news != null -> show(news(news))
+                    screen?.title == getString(R.string.tab_music) -> show(music())
                 }
                 showChoices(title, choices, choice)
             }
@@ -465,7 +487,8 @@ class MainActivity : Activity() {
         searchItem.id = R.id.menu_search
         // Sans résultats à droite. Android ne voit pas le champ : son curseur est sous le menu ouvert.
         menu.exit = search
-        newsItem = addTab(R.drawable.menu_news, R.string.tab_news) { news() }
+        newsItem = addTab(R.drawable.menu_news, R.string.tab_news) { news(News.VIDEOS) }
+        addTab(R.drawable.menu_shorts, R.string.tab_shorts) { news(News.SHORTS) }
         val followsItem = addTab(R.drawable.menu_channels, R.string.tab_follows) { follows() }
         val laterItem = addTab(R.drawable.menu_later, R.string.tab_later) {
             local(R.string.tab_later, R.string.empty_later, isQueue = true) { Store.later }
@@ -586,34 +609,37 @@ class MainActivity : Activity() {
     // --- Navigation ---
 
     /** Les dernières vidéos des chaînes suivies, ou de tous les thèmes cochés. [pressed] : comme pour [music]. */
-    private fun news(pressed: String? = null): Screen {
-        val themes = Store.themes.chosen
-        val withFollows = themes.isEmpty() || Store.followsWithThemes
+    private fun news(news: News, pressed: String? = null): Screen {
+        val themes = news.themes.chosen
+        val withFollows = themes.isEmpty() || news.withFollows.get()
         val chosen = listOfNotNull(FOLLOWS.takeIf { withFollows }) + themes.map { it.name }
-        val channels = (if (withFollows) Store.follows else emptyList()) + themes.flatMap { it.channels }
+        val channels = ((if (withFollows) Store.follows else emptyList()) + themes.flatMap { it.channels })
+            .distinctBy { it.url }
+        val isShorts = news == News.SHORTS
         return Screen(
-            getString(R.string.tab_news),
-            getString(R.string.empty_news),
-            NewsFeed(channels.distinctBy { it.url }),
-            isNews = true,
-            filters = ::newsFilters,
+            getString(news.title),
+            getString(news.empty),
+            if (isShorts) shortsFeed(channels) else NewsFeed(channels),
+            isQueue = isShorts,
+            news = news,
+            filters = { newsFilters(news) },
             filter = pressed ?: chosen.first(),
             chosen = chosen.toSet(),
-            hasSummaries = true,
+            hasSummaries = !isShorts,
         )
     }
 
     /** Cocher un thème remplace les chaînes suivies ; « Mes chaînes » les ajoute aux thèmes. */
-    private fun newsFilters() = listOf(
+    private fun newsFilters(news: News) = listOf(
         Filter(FOLLOWS, getString(R.string.tab_follows)) {
-            Store.followsWithThemes = Store.themes.chosen.isNotEmpty() && !Store.followsWithThemes
-            news(FOLLOWS)
+            news.withFollows.set(news.themes.chosen.isNotEmpty() && !news.withFollows.get())
+            news(news, FOLLOWS)
         },
-    ) + Store.themes.shown.map { theme ->
+    ) + news.themes.shown.map { theme ->
         Filter(theme.name, getString(theme.label)) {
-            Store.themes.toggle(theme)
-            if (Store.themes.chosen.isEmpty()) Store.followsWithThemes = false
-            news(theme.name)
+            news.themes.toggle(theme)
+            if (news.themes.chosen.isEmpty()) news.withFollows.set(false)
+            news(news, theme.name)
         }
     }
 
@@ -774,6 +800,7 @@ class MainActivity : Activity() {
         playlists.visibility = if (target.channel == null) View.GONE else View.VISIBLE
         showFilters(target)
         adapter.replace(emptyList())
+        fitColumns()
         message.visibility = View.GONE
         progress.visibility = View.VISIBLE
 
@@ -922,10 +949,21 @@ class MainActivity : Activity() {
         override fun getItemId(position: Int) = position.toLong()
 
         /** Une chaîne tient sur une ligne, sauf à côté de vidéos : les cartes d'une rangée ont la même hauteur. */
-        override fun getItemViewType(position: Int) =
-            if (isTouch && columns == 1 && items[position].isChannel) 1 else 0
+        override fun getItemViewType(position: Int) = when {
+            isTouch && columns == 1 && items[position].isChannel -> 1
+            isShorts -> 2
+            else -> 0
+        }
 
-        override fun getViewTypeCount() = 2
+        override fun getViewTypeCount() = 3
+
+        private fun inflate(layout: Int, parent: ViewGroup): View {
+            val view = LayoutInflater.from(parent.context).inflate(layout, parent, false)
+            if (!isShorts) return view
+            val frame = view.findViewById<View>(R.id.thumb).parent as View
+            if (frame is WideFrame) frame.isTall = true else frame.layoutParams.height = dp(212)
+            return view
+        }
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val layout = when {
@@ -933,7 +971,7 @@ class MainActivity : Activity() {
                 getItemViewType(position) == 1 -> R.layout.item_channel_touch
                 else -> R.layout.item_card_touch
             }
-            val view = convertView ?: LayoutInflater.from(parent.context).inflate(layout, parent, false)
+            val view = convertView ?: inflate(layout, parent)
             val item = items[position]
             bindCard(view, item, withSummary = screen?.hasSummaries == true)
             view.findViewById<View>(R.id.more)?.apply {

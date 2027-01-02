@@ -26,6 +26,8 @@ data class Item(
     val publishedMs: Long = 0,
     /** Le début de la description, vide s'il est inconnu. Enregistré pour une chaîne seulement. */
     val summary: String = "",
+    /** Une courte vidéo verticale. */
+    val isShort: Boolean = false,
 ) {
     val isVideo get() = !isChannel && !isPlaylist
 
@@ -41,6 +43,7 @@ data class Item(
         .put("duration", durationSec)
         .put("live", isLive)
         .put("channel", isChannel)
+        .apply { if (isShort) put("short", true) }
         .apply { if (isChannel && summary.isNotEmpty()) put("summary", summary) }
 
     companion object {
@@ -67,6 +70,7 @@ data class Item(
             isLive = o.optBoolean("live"),
             isChannel = o.optBoolean("channel"),
             summary = o.optString("summary"),
+            isShort = o.optBoolean("short"),
         )
 
         fun from(info: InfoItem): Item? = when (info) {
@@ -80,6 +84,7 @@ data class Item(
                 isLive = info.streamType == StreamType.LIVE_STREAM,
                 publishedMs = info.uploadDate?.instant?.toEpochMilli() ?: 0,
                 summary = summarize(info.shortDescription.orEmpty(), info.name),
+                isShort = info.isShortFormContent,
             )
             is PlaylistInfoItem -> Item(
                 url = info.url,

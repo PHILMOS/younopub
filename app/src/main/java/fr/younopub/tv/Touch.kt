@@ -42,10 +42,17 @@ private fun fitBars(root: View) {
 
 fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-/** Aussi haut que l'exige une image 16:9. */
+/** Aussi haut que l'exige une image 16:9, ou 9:16 si [isTall]. */
 class WideFrame(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {
+    var isTall = false
+        set(value) {
+            field = value
+            requestLayout()
+        }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val height = MeasureSpec.getSize(widthMeasureSpec) * 9 / 16
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val height = if (isTall) width * 16 / 9 else width * 9 / 16
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
     }
 }

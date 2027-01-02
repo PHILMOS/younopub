@@ -5,6 +5,7 @@ Lecteur vidéo pour Android TV, téléphones et tablettes Android, pour un usage
 ## Fonctions
 
 - Onglet Nouveautés : les dernières vidéos des chaînes suivies, ou de thèmes qui se cumulent (actualités, sport, cinéma…)
+- Onglet Shorts : ceux des chaînes suivies ou des thèmes, en plein écran ; haut et bas (ou un glissement sur un téléphone) passent de l'un à l'autre. Ils ne vont pas dans l'historique
 - Mes chaînes : une rangée de boutons pour passer d'une chaîne à l'autre, et le début de la description dans les vignettes
 - Recherche de vidéos, de chaînes et de playlists, avec suggestions, dictée vocale si la TV la propose, et filtres (type, date, durée, popularité)
 - Favoris : le cœur, pendant la lecture ou dans le menu d'une vidéo
