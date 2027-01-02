@@ -41,6 +41,17 @@
             android:singleLine="true"
             android:textColor="@color/text_dim"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:lines="2"
+            android:textColor="@color/text_dim"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Pas focusable : la carte ne répondrait plus au toucher. -->

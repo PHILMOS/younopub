@@ -5,17 +5,28 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 
-/** Remplit une carte (`item_card.xml` et ses variantes), dans la grille comme autour du lecteur. */
-fun bindCard(view: View, card: Item) {
+/**
+ * Remplit une carte (`item_card.xml` et ses variantes), dans la grille comme autour du lecteur.
+ * [withSummary] : toutes les cartes de la liste ont alors la place d'un résumé, même vide.
+ */
+fun bindCard(view: View, card: Item, withSummary: Boolean = false) {
     val item = Details.of(card)
     val context = view.context
     val thumb = view.findViewById<ImageView>(R.id.thumb)
-    if (item.isChannel && item.thumb.isEmpty()) Avatars.load(item.url, thumb) else Thumbs.load(item.thumb, thumb)
     val name = view.findViewById<TextView>(R.id.name)
     name.tag = item.url
+    val isWanted = { name.tag == item.url }
+    val summary = view.findViewById<TextView>(R.id.summary)
+    summary?.visibility = if (withSummary) View.VISIBLE else View.GONE
+    if (item.isChannel) {
+        ChannelDetails.load(item, thumb, summary.takeIf { withSummary }, isWanted)
+    } else {
+        Thumbs.load(item.thumb, thumb)
+        if (withSummary && summary != null) Summaries.load(item, summary, isWanted)
+    }
     if (item.isVideo && item.title.isEmpty()) {
         name.setText(R.string.loading_title)
-        Details.load(item, { name.tag == item.url }) { bindCard(view, it) }
+        Details.load(item, isWanted) { bindCard(view, it, withSummary) }
     } else {
         name.text = item.title
     }

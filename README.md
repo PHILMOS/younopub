@@ -5,6 +5,7 @@ Lecteur vidéo pour Android TV, téléphones et tablettes Android, pour un usage
 ## Fonctions
 
 - Onglet Nouveautés : les dernières vidéos des chaînes suivies
+- Mes chaînes : une rangée de boutons pour passer d'une chaîne à l'autre, et le début de la description dans les vignettes
 - Recherche de vidéos, de chaînes et de playlists, avec suggestions et dictée vocale si la TV la propose
 - Favoris : le cœur, pendant la lecture ou dans le menu d'une vidéo
 - Playlists des chaînes et liste « À regarder »
@@ -127,7 +128,8 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | `Server.kt` | Petit serveur HTTP |
 | `Takeout.kt` | Lecture de l'export Google Takeout |
 | `Details.kt` | Titres des vidéos importées |
-| `ChannelNews.kt` | Flux RSS des chaînes, au-delà de 20 chaînes suivies |
+| `Summaries.kt` | Résumés dans les vignettes |
+| `ChannelNews.kt` | Flux RSS des chaînes : résumés, et nouveautés au-delà de 20 chaînes suivies |
 | `WatchNext.kt` | Vidéos commencées, sur l'accueil de la TV |
 | `Updater.kt` | Recherche, téléchargement et installation des mises à jour |
 | `UpdateActivity.kt` | Écran des nouveautés |

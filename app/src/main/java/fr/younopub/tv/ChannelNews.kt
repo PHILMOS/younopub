@@ -24,12 +24,14 @@ object ChannelNews {
         var id = ""
         var title = ""
         var published = 0L
+        var description = ""
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
             if (parser.eventType == XmlPullParser.START_TAG) {
                 when (parser.name) {
-                    "entry" -> { id = ""; title = ""; published = 0 }
+                    "entry" -> { id = ""; title = ""; published = 0; description = "" }
                     "videoId" -> id = parser.nextText()
                     "title" -> title = parser.nextText()
+                    "description" -> description = parser.nextText()
                     "published" -> published = OffsetDateTime.parse(parser.nextText()).toInstant().toEpochMilli()
                 }
             } else if (parser.eventType == XmlPullParser.END_TAG && parser.name == "entry" && id.isNotEmpty()) {
@@ -41,6 +43,7 @@ object ChannelNews {
                     thumb = "https://i.ytimg.com/vi/$id/mqdefault.jpg",
                     durationSec = 0,
                     publishedMs = published,
+                    summary = summarize(description, title),
                 )
             }
         }

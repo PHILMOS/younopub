@@ -172,11 +172,12 @@ object Store {
         return new.size
     }
 
-    /** Garde l'image d'une chaîne importée, que l'export de Google ne donne pas. */
-    fun setChannelThumb(url: String, thumb: String) {
-        if (follows.any { it.url == url && it.thumb.isEmpty() }) {
-            write("follows", follows.map { if (it.url == url) it.copy(thumb = thumb) else it })
+    /** Complète une chaîne suivie : l'export de Google ne donne pas son image, ni une vidéo son résumé. */
+    fun setChannelDetails(url: String, thumb: String, summary: String) {
+        val updated = follows.map {
+            if (it.url == url) it.copy(thumb = it.thumb.ifEmpty { thumb }, summary = it.summary.ifEmpty { summary }) else it
         }
+        if (updated != follows) write("follows", updated)
     }
 
     /** Dépend de la TV, pas du profil. Avant les profils, elle était avec le reste. */
