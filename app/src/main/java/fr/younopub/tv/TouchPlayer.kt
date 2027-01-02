@@ -18,10 +18,17 @@ import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
+import kotlin.math.abs
 
 /** Le lecteur sur un téléphone : rotation, plein écran, double appui, et la suite sous la vidéo. */
 @OptIn(UnstableApi::class)
-class TouchPlayer(private val activity: Activity, private val view: PlayerView, private val open: (Item) -> Unit) {
+class TouchPlayer(
+    private val activity: Activity,
+    private val view: PlayerView,
+    private val open: (Item) -> Unit,
+    /** 1 pour le Short suivant, -1 pour le précédent. */
+    private val changeShort: (Int) -> Unit,
+) {
     private val stage = activity.findViewById<View>(R.id.stage)
     private val details = activity.findViewById<View>(R.id.details)
     private val title = activity.findViewById<TextView>(R.id.details_title)
@@ -30,6 +37,9 @@ class TouchPlayer(private val activity: Activity, private val view: PlayerView, 
     private val videos = activity.findViewById<LinearLayout>(R.id.details_videos)
     private val seekHint = activity.findViewById<TextView>(R.id.seek_hint)
     private val hideHint = Runnable { seekHint.visibility = View.GONE }
+
+    /** Un Short prend tout l'écran, même à la verticale. */
+    private var isShort = false
 
     private val isWide get() = activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -82,11 +92,12 @@ class TouchPlayer(private val activity: Activity, private val view: PlayerView, 
     /** À chaque rotation. */
     fun fit() {
         val wide = isWide
-        details.visibility = if (wide) View.GONE else View.VISIBLE
+        val full = wide || isShort
+        details.visibility = if (full) View.GONE else View.VISIBLE
         // À la verticale, le titre est sous la vidéo.
-        activity.findViewById<View>(R.id.video_title).visibility = if (wide) View.VISIBLE else View.INVISIBLE
+        activity.findViewById<View>(R.id.video_title).visibility = if (full) View.VISIBLE else View.INVISIBLE
         val config = activity.resources.configuration
-        val height = if (wide) ViewGroup.LayoutParams.MATCH_PARENT else activity.dp(config.screenWidthDp * 9 / 16)
+        val height = if (full) ViewGroup.LayoutParams.MATCH_PARENT else activity.dp(config.screenWidthDp * 9 / 16)
         stage.layoutParams = stage.layoutParams.apply { this.height = height }
         view.setFullscreenButtonState(wide)
 
@@ -107,6 +118,14 @@ class TouchPlayer(private val activity: Activity, private val view: PlayerView, 
 
                 override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                     if (view.useController) view.performClick()
+                    return true
+                }
+
+                /** Comme dans YouTube : vers le haut pour le suivant. */
+                override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                    val move = e2.y - (e1 ?: return false).y
+                    if (!isShort || abs(move) < activity.dp(60) || abs(move) < abs(e2.x - e1.x)) return false
+                    changeShort(if (move < 0) 1 else -1)
                     return true
                 }
 
@@ -140,6 +159,10 @@ class TouchPlayer(private val activity: Activity, private val view: PlayerView, 
     }
 
     fun show(item: Item, next: List<Item>) {
+        if (isShort != item.isShort) {
+            isShort = item.isShort
+            fit()
+        }
         title.text = item.title
         author.text = item.author
         // D'un lien, le titre n'est pas encore connu.
