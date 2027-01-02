@@ -15,6 +15,8 @@ data class Profile(val id: Int, val name: String)
 object Store {
     private const val MAX_HISTORY = 200
     private const val MAX_SEARCHES = 10
+    const val MUSIC_STYLES = "musicStyles"
+    const val THEMES = "themes"
 
     /** Listes où une vidéo importée peut être rangée avant que son titre soit connu. */
     private val VIDEOS = listOf("later", "favorites")
@@ -288,11 +290,13 @@ object Store {
 
     fun clearSearches() = prefs.edit().remove("searches").apply()
 
-    /** Les styles choisis dans « Musique », dans l'ordre où ils l'ont été. */
-    var musicStyles: List<MusicStyle>
-        get() = prefs.getString("musicStyles", null).orEmpty().split(',')
-            .mapNotNull { name -> MusicStyle.entries.find { it.name == name } }
-        set(value) = prefs.edit().putString("musicStyles", value.joinToString(",") { it.name }).apply()
+    val musicStyles = Choices(MUSIC_STYLES, MusicStyle.entries) { prefs }
+    val themes = Choices(THEMES, Theme.entries) { prefs }
+
+    /** Les chaînes suivies, en plus des thèmes cochés dans « Nouveautés ». */
+    var followsWithThemes: Boolean
+        get() = prefs.getBoolean("followsWithThemes", false)
+        set(value) = prefs.edit().putBoolean("followsWithThemes", value).apply()
 
     fun skips(kind: Skip) = prefs.getBoolean(kind.key, true)
 

@@ -29,12 +29,12 @@ class LocalFeed(private val read: () -> List<Item>) : Feed() {
     override fun first() = FeedPage(Tasks.onMain(read), null)
 }
 
-class SearchFeed(query: String) : Feed() {
+class SearchFeed(query: String, private val filters: Set<SearchFilter> = emptySet()) : Feed() {
     private val service = ServiceList.YouTube
     private val handler = service.searchQHFactory.fromQuery(query)
 
     override fun first(): FeedPage {
-        val info = SearchInfo.getInfo(service, handler)
+        val info = Http.withSearchParams(SearchFilter.params(filters)) { SearchInfo.getInfo(service, handler) }
         return page(info.relatedItems, info.nextPage)
     }
 
@@ -114,7 +114,7 @@ fun musicFeed(): Feed = PlaylistFeed(
 )
 
 /** Un style de musique et sa playlist, que YouTube Music tient à jour. */
-enum class MusicStyle(val label: Int, val playlist: String) {
+enum class MusicStyle(override val label: Int, val playlist: String) : Choice {
     HOUSE(R.string.music_house, "RDCLAK5uy_kLwgLlrxA4-_EchctXgTyHR4rwRaRv1wk"),
     TECHNO(R.string.music_techno, "RDCLAK5uy_kGkB7EEwai6x7o-GZXQm6SsZOCxkxDIt4"),
     ELECTRO(R.string.music_electro, "RDCLAK5uy_kCDbzbMLGgT3X4ouS0ILznDKj_JpvxdKE"),
@@ -182,29 +182,90 @@ fun trailersFeed(): Feed = ChannelFeed(
 private fun source(url: String, title: String) =
     Item(url = url, title = title, author = "", authorUrl = "", thumb = "", durationSec = 0)
 
-/** Les dernières vidéos de toutes les chaînes suivies, de la plus récente à la plus ancienne. */
+/** Un thème de « Nouveautés » : les dernières vidéos de quelques chaînes françaises. */
+enum class Theme(override val label: Int, private vararg val ids: Pair<String, String>) : Choice {
+    NEWS(
+        R.string.theme_news,
+        "franceinfo" to "UCO6K_kkdP-lnSCiO3tPx7WA",
+        "Le Monde" to "UCYpRDnhk5H8h16jpS84uqsA",
+        "HugoDécrypte" to "UCAcAnMF0OrCtUep3Y4M-ZPw",
+    ),
+    SPORT(
+        R.string.theme_sport,
+        "L'Équipe" to "UCyIV8rkza5Uk_sJIhqilBvQ",
+        "beIN SPORTS France" to "UCfj4kQ6_mYO5r4hzX5KloVw",
+        "RMC Sport" to "UCR5V8BTvlkyYtw6T_9swNEw",
+    ),
+    GAMES(
+        R.string.theme_games,
+        "Julien Chièze" to "UCRXcryyD7dzNQzd0Zkbj3ug",
+        "Gamekult" to "UCjuPrMBQjWlYwQUSxhuB1eQ",
+        "Joueur du Grenier" to "UC_yP2DpIgs5Y1uWC0T03Chw",
+    ),
+    CINEMA(
+        R.string.theme_cinema,
+        "FilmsActu" to "UC_i8X3p8oZNaik8X513Zn1Q",
+        "AlloCiné" to "UCwXc5G-RAKu9oC2yO4cXmuw",
+    ),
+    SCIENCE(
+        R.string.theme_science,
+        "ScienceEtonnante" to "UCaNlbnghtwlsGF-KzAFThqA",
+        "Le Monde de Jamy" to "UCrRKlEDktKeraMTgAN_DIzw",
+    ),
+    DOCS(
+        R.string.theme_docs,
+        "ARTE" to "UCwI-JbGNsojunnHbFAc0M4Q",
+        "imineo Documentaires" to "UCJ9tHJbCa8ZoMbapfJLy0ZQ",
+        "Nota Bene" to "UCP46_MXP_WG_auH88FnfS1A",
+        "Mamytwink" to "UCjxfoYq1vAEGU7KD_C3I48g",
+    ),
+    TECH(
+        R.string.theme_tech,
+        "Frandroid" to "UCgoxc-VKU0cw9BcM9z_qokg",
+        "Jojol" to "UCJy0lX8ThZ7lCtst7JnegWQ",
+        "Micode" to "UCYnvxJ-PKiGXo_tYXpWAC-w",
+    ),
+    HUMOR(
+        R.string.theme_humor,
+        "Montreux Comedy" to "UCPHJfLg1VeNBsfzzTszpmmQ",
+        "Comédie+" to "UC_z2DJwwcpIxhtkxM9BX9VA",
+    ),
+    COOKING(
+        R.string.theme_cooking,
+        "Hervé Cuisine" to "UCgCEqjKOabA2_IvZ-agkQCQ",
+        "FastGoodCuisine" to "UCKq9JxyISqBHDd-fXfV3QtQ",
+    ),
+    CARS(
+        R.string.theme_cars,
+        "Automoto" to "UC0Dt2F2e-EEIj1vg_hvFTdQ",
+        "Caradisiac" to "UCssjcJIu2qO0g0_9hWRWa0g",
+    );
+
+    val channels get() = ids.map { (name, id) -> Item.channel("https://www.youtube.com/channel/$id", name, "") }
+}
+
+/** Les dernières vidéos de plusieurs chaînes, de la plus récente à la plus ancienne. */
 class NewsFeed(
     private val channels: List<Item>,
     private val videos: (Item) -> List<Item> = if (channels.size > MANY) ::latest else ::complete,
 ) : Feed() {
     override fun first(): FeedPage {
-        val urls = channels.map { it.url }
-        cached?.takeIf { it.urls == urls && System.nanoTime() - it.at < CACHE_NS }?.let { return it.page }
-
         val results = channels
-            .map { channel -> pool.submit<Result<List<Item>>> { runCatching { videos(channel) } } }
+            .map { channel -> pool.submit<Result<List<Item>>> { runCatching { cached(channel) } } }
             .map { it.get() }
         results.forEach { result -> result.onFailure { Log.w("YouNoPub", "Chaîne illisible", it) } }
         // Une chaîne en panne ne cache pas les autres ; si toutes le sont, on montre l'erreur.
         if (results.isNotEmpty() && results.all { it.isFailure }) results.first().getOrThrow()
 
-        val page = FeedPage(merge(results.map { it.getOrDefault(emptyList()) }), null)
-        // Dans une longue liste, il y a souvent une chaîne supprimée.
-        if (results.count { it.isFailure } * 10 <= results.size) cached = Cached(urls, System.nanoTime(), page)
-        return page
+        return FeedPage(merge(results.map { it.getOrDefault(emptyList()) }), null)
     }
 
-    private class Cached(val urls: List<String>, val at: Long, val page: FeedPage)
+    private fun cached(channel: Item): List<Item> {
+        cache[channel.url]?.takeIf { System.nanoTime() - it.at < CACHE_NS }?.let { return it.items }
+        return videos(channel).also { cache[channel.url] = Cached(System.nanoTime(), it) }
+    }
+
+    private class Cached(val at: Long, val items: List<Item>)
 
     companion object {
         private const val MAX = 200
@@ -216,14 +277,19 @@ class NewsFeed(
         // À part : attendre ces requêtes depuis Tasks pourrait occuper toutes ses places.
         private val pool = Executors.newFixedThreadPool(8)
 
-        /** Revenir sur l'onglet ne redemande pas toutes les chaînes. */
-        @Volatile
-        private var cached: Cached? = null
+        /** Revenir sur l'onglet ou cocher un thème ne redemande pas toutes les chaînes. */
+        private val cache = ConcurrentHashMap<String, Cached>()
 
-        private fun complete(channel: Item) = ChannelFeed(channel).first().items
+        /** La page donne les durées, mais YouTube y traduit les titres en anglais : le flux a ceux d'origine. */
+        private fun complete(channel: Item): List<Item> {
+            val originals = runCatching { ChannelNews.fetch(channel) }.getOrDefault(emptyList()).associateBy { it.url }
+            return ChannelFeed(channel).first().items.map { item ->
+                originals[item.url]?.let { item.copy(title = it.title, summary = it.summary) } ?: item
+            }
+        }
 
         private fun latest(channel: Item) =
-            runCatching { ChannelNews.fetch(channel) }.getOrElse { complete(channel) }
+            runCatching { ChannelNews.fetch(channel) }.getOrElse { ChannelFeed(channel).first().items }
 
         /** Les vidéos sans date vont à la fin, les annonces de vidéos à venir sont écartées. */
         internal fun merge(lists: List<List<Item>>, now: Long = System.currentTimeMillis()): List<Item> =

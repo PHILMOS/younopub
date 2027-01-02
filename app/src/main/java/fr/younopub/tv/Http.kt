@@ -9,8 +9,35 @@ import java.net.URL
 
 /** Client HTTP fourni à NewPipeExtractor. */
 object Http : Downloader() {
+    /** Ce que NewPipeExtractor envoie sans filtre. */
+    private const val NO_FILTER = "\"params\":\"8AEB\""
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0"
+
+    private val searchParams = ThreadLocal<String>()
+
+    /**
+     * NewPipeExtractor ne connaît que les filtres par type : les autres remplacent son paramètre dans la requête
+     * envoyée par [search]. Sans effet si [params] est null.
+     */
+    fun <T> withSearchParams(params: String?, search: () -> T): T {
+        searchParams.set(params)
+        try {
+            return search()
+        } finally {
+            searchParams.remove()
+        }
+    }
+
+    private fun bodyOf(request: Request): ByteArray? {
+        val body = request.dataToSend() ?: return null
+        val params = searchParams.get() ?: return body
+        if ("/youtubei/v1/search" !in request.url()) return body
+        val text = body.toString(Charsets.UTF_8)
+        // Mieux vaut une erreur que des résultats non filtrés.
+        check(NO_FILTER in text) { "Les filtres de recherche ne marchent plus" }
+        return text.replace(NO_FILTER, "\"params\":\"$params\"").toByteArray()
+    }
 
     override fun execute(request: Request): Response {
         val connection = URL(request.url()).openConnection() as HttpURLConnection
@@ -26,7 +53,7 @@ object Http : Downloader() {
                 }
             }
 
-            request.dataToSend()?.let { body ->
+            bodyOf(request)?.let { body ->
                 connection.doOutput = true
                 connection.setFixedLengthStreamingMode(body.size)
                 connection.outputStream.use { it.write(body) }

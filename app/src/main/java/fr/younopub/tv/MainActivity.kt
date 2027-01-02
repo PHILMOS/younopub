@@ -314,7 +314,7 @@ class MainActivity : Activity() {
         // Le focus attend les résultats sur la recherche, sans les suggestions.
         search.requestFocus()
         hideSuggestions()
-        open(Screen("« $query »", getString(R.string.empty_results), SearchFeed(query), isSearch = true))
+        open(results(query))
     }
 
     /** Chaque appui sur OK passe à la valeur suivante, sans fermer la liste. */
@@ -324,7 +324,9 @@ class MainActivity : Activity() {
             Skip.entries.map {
                 line(it.setting, getString(if (Store.skips(it)) R.string.skip_on else R.string.skip_off))
             } +
-            line(R.string.setting_autoplay, getString(if (Store.autoplay) R.string.on else R.string.off))
+            line(R.string.setting_autoplay, getString(if (Store.autoplay) R.string.on else R.string.off)) +
+            getString(R.string.setting_styles) +
+            getString(R.string.setting_themes)
 
         val lines = ArrayAdapter(this, android.R.layout.simple_list_item_1, lines().toMutableList())
         val dialog = AlertDialog.Builder(this)
@@ -339,6 +341,14 @@ class MainActivity : Activity() {
                     Store.maxHeight = all[(all.indexOf(Store.maxHeight) + 1) % all.size]
                 }
                 skip != null -> Store.setSkips(skip, !Store.skips(skip))
+                position == lines.count - 2 -> {
+                    dialog.dismiss()
+                    return@setOnItemClickListener showChoices(R.string.setting_styles, Store.musicStyles)
+                }
+                position == lines.count - 1 -> {
+                    dialog.dismiss()
+                    return@setOnItemClickListener showChoices(R.string.setting_themes, Store.themes)
+                }
                 else -> Store.autoplay = !Store.autoplay
             }
             lines.setNotifyOnChange(false)
@@ -346,6 +356,47 @@ class MainActivity : Activity() {
             lines.addAll(lines())
             lines.notifyDataSetChanged()
         }
+    }
+
+    /** Une rangée de boutons : OK sur l'un d'eux propose de le masquer ou de le déplacer. */
+    private fun <T : Choice> showChoices(title: Int, choices: Choices<T>, selected: T? = null) {
+        val all = choices.order
+        val hidden = choices.hidden
+        val names = all.map {
+            "${getString(it.label)} : ${getString(if (it in hidden) R.string.choice_hidden else R.string.choice_shown)}"
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems(names.toTypedArray()) { _, which -> showChoice(title, choices, all[which]) }
+            .show()
+        if (selected != null) dialog.listView.setSelection(all.indexOf(selected))
+    }
+
+    private fun <T : Choice> showChoice(title: Int, choices: Choices<T>, choice: T) {
+        val all = choices.order
+        val at = all.indexOf(choice)
+        fun moveTo(index: Int) {
+            choices.order = (all - choice).toMutableList().apply { add(index, choice) }
+        }
+        val isHidden = choice in choices.hidden
+        val actions = listOfNotNull(
+            (if (isHidden) R.string.choice_show else R.string.choice_hide) to { choices.setHidden(choice, !isHidden) },
+            (R.string.choice_first to { moveTo(0) }).takeIf { at > 0 },
+            (R.string.choice_up to { moveTo(at - 1) }).takeIf { at > 0 },
+            (R.string.choice_down to { moveTo(at + 1) }).takeIf { at < all.lastIndex },
+        )
+        AlertDialog.Builder(this)
+            .setTitle(choice.label)
+            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, which ->
+                actions[which].second()
+                when (screen?.title) {
+                    getString(R.string.tab_music) -> show(music())
+                    getString(R.string.tab_news) -> show(news())
+                }
+                showChoices(title, choices, choice)
+            }
+            .setOnCancelListener { showChoices(title, choices, choice) }
+            .show()
     }
 
     // --- Profils ---
@@ -460,7 +511,7 @@ class MainActivity : Activity() {
 
     private fun goHome() {
         shownProfile = Store.profile.id
-        (if (Store.follows.isEmpty()) musicItem else newsItem).performClick()
+        (if (Store.follows.isEmpty() && Store.themes.chosen.isEmpty()) musicItem else newsItem).performClick()
     }
 
     private val refreshVersion = {
@@ -534,13 +585,37 @@ class MainActivity : Activity() {
 
     // --- Navigation ---
 
-    private fun news() = Screen(
-        getString(R.string.tab_news),
-        getString(R.string.empty_news),
-        NewsFeed(Store.follows),
-        isNews = true,
-        hasSummaries = true,
-    )
+    /** Les dernières vidéos des chaînes suivies, ou de tous les thèmes cochés. [pressed] : comme pour [music]. */
+    private fun news(pressed: String? = null): Screen {
+        val themes = Store.themes.chosen
+        val withFollows = themes.isEmpty() || Store.followsWithThemes
+        val chosen = listOfNotNull(FOLLOWS.takeIf { withFollows }) + themes.map { it.name }
+        val channels = (if (withFollows) Store.follows else emptyList()) + themes.flatMap { it.channels }
+        return Screen(
+            getString(R.string.tab_news),
+            getString(R.string.empty_news),
+            NewsFeed(channels.distinctBy { it.url }),
+            isNews = true,
+            filters = ::newsFilters,
+            filter = pressed ?: chosen.first(),
+            chosen = chosen.toSet(),
+            hasSummaries = true,
+        )
+    }
+
+    /** Cocher un thème remplace les chaînes suivies ; « Mes chaînes » les ajoute aux thèmes. */
+    private fun newsFilters() = listOf(
+        Filter(FOLLOWS, getString(R.string.tab_follows)) {
+            Store.followsWithThemes = Store.themes.chosen.isNotEmpty() && !Store.followsWithThemes
+            news(FOLLOWS)
+        },
+    ) + Store.themes.shown.map { theme ->
+        Filter(theme.name, getString(theme.label)) {
+            Store.themes.toggle(theme)
+            if (Store.themes.chosen.isEmpty()) Store.followsWithThemes = false
+            news(theme.name)
+        }
+    }
 
     private fun follows(): Screen {
         val read = { Store.follows }
@@ -568,7 +643,7 @@ class MainActivity : Activity() {
 
     /** Le top 100, ou les vidéos de tous les styles choisis. [pressed] : le bouton qui vient d'être touché. */
     private fun music(pressed: String? = null): Screen {
-        val styles = Store.musicStyles
+        val styles = Store.musicStyles.chosen
         val chosen = if (styles.isEmpty()) setOf(TOP_MUSIC) else styles.map { it.name }.toSet()
         return Screen(
             getString(R.string.tab_music),
@@ -583,15 +658,32 @@ class MainActivity : Activity() {
     /** Chaque style s'ajoute aux autres ou s'en retire ; le top 100 les retire tous. */
     private fun musicFilters() = listOf(
         Filter(TOP_MUSIC, getString(R.string.music_top)) {
-            Store.musicStyles = emptyList()
+            Store.musicStyles.chosen = emptyList()
             music(TOP_MUSIC)
         },
-    ) + MusicStyle.entries.map { style ->
+    ) + Store.musicStyles.shown.map { style ->
         Filter(style.name, getString(style.label)) {
-            val styles = Store.musicStyles
-            Store.musicStyles = if (style in styles) styles - style else styles + style
+            Store.musicStyles.toggle(style)
             music(style.name)
         }
+    }
+
+    private fun results(query: String, chosen: Set<SearchFilter> = emptySet(), pressed: String = NO_FILTER): Screen {
+        val all = listOf(Filter(NO_FILTER, getString(R.string.search_all)) { results(query) }) +
+            SearchFilter.entries.map { filter ->
+                Filter(filter.name, getString(filter.label)) {
+                    results(query, SearchFilter.toggle(chosen, filter), filter.name)
+                }
+            }
+        return Screen(
+            "« $query »",
+            getString(R.string.empty_results),
+            SearchFeed(query, chosen),
+            isSearch = true,
+            filters = { all },
+            filter = pressed,
+            chosen = if (chosen.isEmpty()) setOf(NO_FILTER) else chosen.map { it.name }.toSet(),
+        )
     }
 
     private fun selection(label: Int, feed: Feed) =
@@ -636,7 +728,7 @@ class MainActivity : Activity() {
             filtersRow.tag = labels
             filtersRow.removeAllViews()
             filters.forEach { filter ->
-                val button = addButton(filtersRow, R.style.Filter) { choose(filter) }
+                val button = addButton(filtersRow, R.style.Filter) { choose(filter.key) }
                 button.id = View.generateViewId()
                 button.text = filter.label
             }
@@ -654,8 +746,15 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Sans vidéos où aller, la rangée reste atteignable à la télécommande. */
+    private fun focusFilter() {
+        if (!isTouch) findViewById<View>(grid.nextFocusUpId)?.requestFocus()
+    }
+
     /** Le focus reste sur la rangée, pour passer au filtre suivant. Retour ramène au menu, comme pour un onglet. */
-    private fun choose(filter: Filter) {
+    private fun choose(key: String) {
+        // Ceux de l'écran affiché : la rangée peut dater d'un écran précédent.
+        val filter = screen?.filters?.invoke()?.find { it.key == key } ?: return
         back.clear()
         show(filter.target(), keepFocus = true)
     }
@@ -687,12 +786,14 @@ class MainActivity : Activity() {
                 adapter.replace(page.items)
                 if (page.items.isEmpty()) {
                     showMessage(target.empty)
+                    if (!keepFocus && !target.isSearch) focusFilter()
                 } else {
                     grid.setSelection(0)
                     if (!keepFocus) grid.requestFocus()
                 }
             }.onFailure {
                 showMessage(getString(R.string.error, it.message ?: it.javaClass.simpleName))
+                if (!keepFocus && !target.isSearch) focusFilter()
             }
         }
     }
@@ -851,6 +952,12 @@ class MainActivity : Activity() {
 
         /** Le filtre « Top 100 » de « Musique ». */
         const val TOP_MUSIC = "top"
+
+        /** Le filtre « Mes chaînes » de « Nouveautés ». */
+        const val FOLLOWS = "follows"
+
+        /** Le filtre « Tout » de la recherche. */
+        const val NO_FILTER = "all"
         const val MAX_SUGGESTIONS = 8
     }
 }
