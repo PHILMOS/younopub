@@ -1,8 +1,13 @@
 {
-  "versionCode": 18,
-  "versionName": "1.14",
-  "notes": "• « Nouveautés » se filtre par thème : actualités, sport, jeux vidéo, cinéma, sciences et d'autres. Les thèmes se cumulent, et « Mes chaînes » y ajoute les vôtres.\n• Recherche : des boutons au-dessus des résultats les filtrent par type, date, durée ou nombre de vues.\n• « Réglages » permet de masquer ou de déplacer les styles de « Musique » et les thèmes de « Nouveautés », pour chaque profil.",
+  "versionCode": 19,
+  "versionName": "1.15",
+  "notes": "• « Shorts », dans le menu : les dernières courtes vidéos verticales de vos chaînes ou des thèmes de votre choix.\n• Pendant un Short, bas passe au suivant et haut revient au précédent. Sur un téléphone, glissez vers le haut ou vers le bas.\n• À la fin d'un Short, le suivant se lance aussitôt, sauf si la lecture enchaînée est désactivée.\n• Sur la TV, le menu tient en entier à l'écran : l'icône jaune des mises à jour reste visible.",
   "history": [
+    {
+      "versionCode": 18,
+      "versionName": "1.14",
+      "notes": "• « Nouveautés » se filtre par thème : actualités, sport, jeux vidéo, cinéma, sciences et d'autres. Les thèmes se cumulent, et « Mes chaînes » y ajoute les vôtres.\n• Recherche : des boutons au-dessus des résultats les filtrent par type, date, durée ou nombre de vues.\n• « Réglages » permet de masquer ou de déplacer les styles de « Musique » et les thèmes de « Nouveautés », pour chaque profil."
+    },
     {
       "versionCode": 17,
       "versionName": "1.13",
