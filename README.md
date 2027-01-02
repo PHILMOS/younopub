@@ -4,9 +4,9 @@ Lecteur vidéo pour Android TV, téléphones et tablettes Android, pour un usage
 
 ## Fonctions
 
-- Onglet Nouveautés : les dernières vidéos des chaînes suivies
+- Onglet Nouveautés : les dernières vidéos des chaînes suivies, ou de thèmes qui se cumulent (actualités, sport, cinéma…)
 - Mes chaînes : une rangée de boutons pour passer d'une chaîne à l'autre, et le début de la description dans les vignettes
-- Recherche de vidéos, de chaînes et de playlists, avec suggestions et dictée vocale si la TV la propose
+- Recherche de vidéos, de chaînes et de playlists, avec suggestions, dictée vocale si la TV la propose, et filtres (type, date, durée, popularité)
 - Favoris : le cœur, pendant la lecture ou dans le menu d'une vidéo
 - Playlists des chaînes et liste « À regarder »
 - Import depuis YouTube : abonnements, « À regarder plus tard » et playlists
@@ -111,6 +111,8 @@ Pour voir le détail d'une erreur : `adb logcat -s YouNoPub`
 | --- | --- |
 | `Http.kt` | Client HTTP utilisé par NewPipeExtractor |
 | `Feed.kt` | Recherche, sélections, chaînes, playlists, nouveautés |
+| `SearchFilter.kt` | Filtres de la recherche |
+| `Choices.kt` | Styles et thèmes cochés, masqués, et leur ordre |
 | `Streams.kt` | Choix des pistes et requêtes vers les serveurs vidéo |
 | `Sponsors.kt` | Passages à sauter |
 | `PlayerActivity.kt` | Lecture, avec repli automatique sur une autre source |

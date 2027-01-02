@@ -1,8 +1,13 @@
 {
-  "versionCode": 17,
-  "versionName": "1.13",
-  "notes": "• « Musique » se filtre par style, avec les boutons au-dessus des vidéos : house, techno, rap, rock, jazz et d'autres.\n• Les styles se cumulent : choisissez-en plusieurs pour voir leurs vidéos ensemble. « Top 100 » les retire tous.\n• Votre choix est gardé, pour chaque profil.",
+  "versionCode": 18,
+  "versionName": "1.14",
+  "notes": "• « Nouveautés » se filtre par thème : actualités, sport, jeux vidéo, cinéma, sciences et d'autres. Les thèmes se cumulent, et « Mes chaînes » y ajoute les vôtres.\n• Recherche : des boutons au-dessus des résultats les filtrent par type, date, durée ou nombre de vues.\n• « Réglages » permet de masquer ou de déplacer les styles de « Musique » et les thèmes de « Nouveautés », pour chaque profil.",
   "history": [
+    {
+      "versionCode": 17,
+      "versionName": "1.13",
+      "notes": "• « Musique » se filtre par style, avec les boutons au-dessus des vidéos : house, techno, rap, rock, jazz et d'autres.\n• Les styles se cumulent : choisissez-en plusieurs pour voir leurs vidéos ensemble. « Top 100 » les retire tous.\n• Votre choix est gardé, pour chaque profil."
+    },
     {
       "versionCode": 16,
       "versionName": "1.12",
