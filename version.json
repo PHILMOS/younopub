@@ -1,8 +1,13 @@
 {
-  "versionCode": 16,
-  "versionName": "1.12",
-  "notes": "• « Mes chaînes » : une rangée de boutons, en haut, passe d'une chaîne à l'autre sans revenir en arrière.\n• Les vignettes des chaînes et de leurs vidéos montrent le début de la description, aussi dans « Nouveautés ».",
+  "versionCode": 17,
+  "versionName": "1.13",
+  "notes": "• « Musique » se filtre par style, avec les boutons au-dessus des vidéos : house, techno, rap, rock, jazz et d'autres.\n• Les styles se cumulent : choisissez-en plusieurs pour voir leurs vidéos ensemble. « Top 100 » les retire tous.\n• Votre choix est gardé, pour chaque profil.",
   "history": [
+    {
+      "versionCode": 16,
+      "versionName": "1.12",
+      "notes": "• « Mes chaînes » : une rangée de boutons, en haut, passe d'une chaîne à l'autre sans revenir en arrière.\n• Les vignettes des chaînes et de leurs vidéos montrent le début de la description, aussi dans « Nouveautés »."
+    },
     {
       "versionCode": 15,
       "versionName": "1.11.1",
